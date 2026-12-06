@@ -5258,7 +5258,7 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         }
 
         /* kontrol */
-        let yaw = Math.PI, pitch = .18, open = false, started = false; const keys = {}; let jx = 0, jy = 0;
+        let yaw = 0, pitch = .3, open = false, started = false; const keys = {}; let jx = 0, jy = 0;
         addEventListener('keydown', e => { keys[e.code] = 1; if (lbOn() && e.code != 'Escape') return; if (e.code == 'KeyM' && started && !e.repeat && !(document.activeElement && document.activeElement.tagName == 'INPUT')) { if ($('map').classList.contains('on')) closeMap(); else if (!open) openMap(); return } if (e.code == 'KeyE' || e.code == 'Space' || e.code == 'Enter') { if (dlgOpen) dlgNext(); else if (e.code == 'KeyE') interact() } if (e.code == 'Escape') { if (lbOn()) { closeLB(); return } if ($('map').classList.contains('on')) { closeMap(); return } closeCard(); closeDlg() } });
         addEventListener('keyup', e => keys[e.code] = 0);
         let look = null; const cv = $('c');
@@ -5298,7 +5298,7 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
             if (!n || !o) { $('inErr').textContent = 'Isi nama dan asal dulu ya.'; return }
             PL.nama = n; PL.asal = o; try { localStorage.setItem('ketapang-visitor', JSON.stringify(PL)) } catch (_) { }
             const LK = LOOKS[PL.look] || LOOKS[0]; scene.remove(hero.g); hero = buildHero(LK.sh, LK.cap, LK.pn, LK.st); scene.add(hero.g);
-            me.set(PLAYER_START.x, PLAYER_START.y, PLAYER_START.z); face = Math.PI; yaw = Math.PI; pitch = .18; dy = PLAYER_START.y; phase = 0; spd = 0; ldx = 0; ldz = 0; ks = 1;
+            me.set(PLAYER_START.x, PLAYER_START.y, PLAYER_START.z); face = Math.PI; yaw = 0; pitch = .3; dy = PLAYER_START.y; phase = 0; spd = 0; ldx = 0; ldz = 0; ks = 1;
             hero.g.position.copy(me); hero.g.rotation.y = face;
             $('who').textContent = 'Halo, ' + n + ' (' + o + ')'; hero.g.add(nameSprite(n));
             started = true; inGame = true; setInteriorVisible(me.z <= 14); document.body.classList.add('ig'); $('pbtn').style.display = 'block'; $('start').classList.remove('on'); $('mbtn').style.display = 'block'; playMusic();
@@ -5375,8 +5375,8 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         $('dvoice').onclick = () => { voiceOn = !voiceOn; $('dvoice').textContent = voiceOn ? '🔊 Suara' : '🔇 Suara'; if (voiceOn && dlgOpen) speak(dLines[dPage]); else stopVoice(); saveSet(); updSet() };
         $('dvoice').textContent = voiceOn ? '🔊 Suara' : '🔇 Suara';
         const clock = new THREE.Clock();
-        // Mulai tepat di depan gerbang gapura (z=26.2), menghadap museum (-Z) dengan kamera menghadap karakter & gapura agar percakapan awal ringan.
-        const PLAYER_START = Object.freeze({ x: 0, y: 0, z: 26.2 });
+        // Mulai di luar gapura (z=28.4), menghadap museum ke arah -Z.
+        const PLAYER_START = Object.freeze({ x: 0, y: 0, z: 31 });
         const me = new THREE.Vector3(PLAYER_START.x, PLAYER_START.y, PLAYER_START.z); let face = Math.PI, phase = 0, dy = 0, ks = 1, spd = 0, ldx = 0, ldz = 0;
         let hero = buildHero(undefined, undefined, undefined, 'dayak'); scene.add(hero.g);
         let shadowsOn = (() => { try { return JSON.parse(localStorage.getItem('ketapang-set') || '{}').shadow !== false } catch (_) { return true } })();
