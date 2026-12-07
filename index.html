@@ -710,7 +710,8 @@
         <div id="dbtns"><button class="b2" id="dvoice">🔊 Suara</button><button class="btn" id="dplay"
                 style="display:none" onclick="openBatikGame()">Mulai Membatik</button><button class="btn" id="dgamelan"
                 style="display:none" onclick="openGamelanGame()">Mainkan alat musik</button><button class="btn"
-                id="dpawan" style="display:none">Lomba sampan</button><button class="btn" id="daleale"
+                id="dsyair" style="display:none" onclick="toggleSyair()">🎵 Dengarkan syair gulung</button><button
+                class="btn" id="dpawan" style="display:none">Lomba sampan</button><button class="btn" id="daleale"
                 style="display:none">Cari Ale-ale</button><button class="b2" id="dcard">Lihat kartu</button><button
                 class="btn" id="dnext">Lanjut ▶</button></div>
     </div>
@@ -811,6 +812,7 @@
             <button class="btn" id="cplay" style="display:none" onclick="openBatikGame()">Mulai Membatik</button>
             <button class="btn" id="cgamelan" style="display:none" onclick="openGamelanGame()">Mainkan alat
                 musik</button>
+            <button class="btn" id="csyair" style="display:none" onclick="toggleSyair()">🎵 Dengarkan syair gulung</button>
             <button class="btn" id="cpawan" style="display:none">Lomba sampan</button>
             <button class="btn" id="caleale" style="display:none">Cari Ale-ale</button>
             <button class="btn" id="cclose">Tutup</button>
@@ -5283,12 +5285,12 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         let near = null;
         function interact() { if (started && !open && near) { if (near.act) near.act(); else talk(near) } }
         function show(e) {
-            $('cpawan').style.display = ['u3', 'l3'].includes(e.id) ? 'inline-block' : 'none'; $('cpawan').onclick = () => openPawanGame(e.id); $('caleale').style.display = ['l1', 'l2', 'l3', 'l4'].includes(e.id) ? 'inline-block' : 'none'; $('caleale').onclick = () => openAlealeGame(); $('cgamelan').style.display = e.id === 'd8' ? 'inline-block' : 'none'; $('cplay').style.display = e.id === 'd6' ? 'inline-block' : 'none'; open = true; $('ctag').textContent = e.room; $('ctitle').textContent = e.title; $('ctext').textContent = e.text;
+            $('cpawan').style.display = ['u3', 'l3'].includes(e.id) ? 'inline-block' : 'none'; $('cpawan').onclick = () => openPawanGame(e.id); $('caleale').style.display = ['l1', 'l2', 'l3', 'l4'].includes(e.id) ? 'inline-block' : 'none'; $('caleale').onclick = () => openAlealeGame(); $('cgamelan').style.display = e.id === 'd8' ? 'inline-block' : 'none'; $('csyair').style.display = e.id === 'd2' ? 'inline-block' : 'none'; updSyairBtn(syairPlaying); $('cplay').style.display = e.id === 'd6' ? 'inline-block' : 'none'; open = true; $('ctag').textContent = e.room; $('ctitle').textContent = e.title; $('ctext').textContent = e.text;
             $('cimg').innerHTML = e.img ? '<img class="zoomable" alt="" src="' + e.img + '"><div class="zhint">Ketuk foto untuk memperbesar</div>' : e.illustration ? '<div class="ph">' + e.collection + '<br><small>Miniatur simbolis dipajang di atas meja koleksi. Dekati pemandu untuk mendengar cerita.</small></div>' : '<div class="ph">Foto belum ditambahkan</div>';
             if (e.img) { const im = $('cimg').querySelector('img'); im.alt = e.title; im.onclick = () => openLB(e.img, e.title, e.room) }
             $('card').classList.add('on'); seen.add(e.id); hud(); try { localStorage.setItem('ketapang-seen', JSON.stringify([...seen])) } catch (_) { }
         }
-        function closeCard() { open = false; $('card').classList.remove('on') }
+        function closeCard() { stopSyair(true); open = false; $('card').classList.remove('on') }
         $('cclose').onclick = closeCard; $('prompt').onclick = interact;
         const PL = { nama: '', asal: '', look: 0 };
         const LOOKS = [{ n: 'Putra Dayak', st: 'dayak' }, { n: 'Putri Melayu', st: 'melayu' }];
@@ -5315,11 +5317,36 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         let MV = typeof SET.mv == 'number' ? SET.mv : .5; const bgm = new Audio('musik/melayu.mp3'); bgm.loop = true; bgm.volume = MV; let musicOn = SET.music !== false;
         function mlabel() { $('mbtn').textContent = musicOn ? '♪ Musik: nyala' : '♪ Musik: mati' }
         function noFile() { musicOn = false; $('mbtn').textContent = '♪ File musik tidak ditemukan' }
-        function playMusic() { if (!musicOn) return; const r = bgm.play(); if (r && r.catch) r.catch(e => { if (e && e.name === 'NotAllowedError') { const f = () => { removeEventListener('pointerdown', f); playMusic() }; addEventListener('pointerdown', f) } else noFile() }) }
+        function playMusic() { if (!musicOn || syairPlaying) return; const r = bgm.play(); if (r && r.catch) r.catch(e => { if (e && e.name === 'NotAllowedError') { const f = () => { removeEventListener('pointerdown', f); playMusic() }; addEventListener('pointerdown', f) } else noFile() }) }
         bgm.addEventListener('error', noFile);
         mlabel();
         $('mbtn').onclick = () => { musicOn = !musicOn; mlabel(); musicOn ? playMusic() : bgm.pause(); saveSet(); updSet() };
-        document.addEventListener('visibilitychange', () => { if (document.hidden) bgm.pause(); else if (started) playMusic() });
+        document.addEventListener('visibilitychange', () => { if (document.hidden) { bgm.pause(); stopSyair(false) } else if (started) playMusic() });
+        /* audio contoh Syair Gulung (musik/syair.mp3) */
+        const syairAudio = new Audio('musik/syair.mp3'); syairAudio.preload = 'none';
+        let syairPlaying = false;
+        function updSyairBtn(playing) {
+            const label = playing ? '⏹ Hentikan syair gulung' : '🎵 Dengarkan syair gulung';
+            if ($('dsyair')) $('dsyair').textContent = label;
+            if ($('csyair')) $('csyair').textContent = label;
+        }
+        function stopSyair(resumeBgm = true) {
+            if (!syairPlaying && syairAudio.paused) return;
+            syairPlaying = false;
+            syairAudio.pause(); syairAudio.currentTime = 0;
+            updSyairBtn(false);
+            if (resumeBgm && started && musicOn && !document.hidden) playMusic();
+        }
+        function toggleSyair() {
+            if (syairPlaying) { stopSyair(true); return }
+            stopVoice(); bgm.pause();
+            syairAudio.currentTime = 0; syairAudio.volume = 1;
+            syairPlaying = true; updSyairBtn(true);
+            const p = syairAudio.play();
+            if (p && p.catch) p.catch(() => { stopSyair(true) });
+        }
+        syairAudio.addEventListener('ended', () => stopSyair(true));
+        syairAudio.addEventListener('error', () => stopSyair(true));
         /* percakapan pemandu */
         let dlgOpen = false, dE = null, dPage = 0, dLines = [], dTimer = null, voiceOn = SET.voice !== false;
         let VOICE = null, FEM = false;
@@ -5346,6 +5373,7 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         }
         function speak(t) {
             stopVoice(); if (!voiceOn) return;
+            stopSyair(false);
             const seq = voiceSeq;
             const introKey = (LOOKS[PL.look] && LOOKS[PL.look].st === 'melayu') ? 'intro' : 'intro_jonathan';
             const clipKey = (dE ? dE.id : introKey) + '_' + (dPage + 1);
@@ -5361,6 +5389,7 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
             dTimer = setInterval(() => { i++; $('dtext').textContent = t.slice(0, i); if (i >= t.length) clearInterval(dTimer) }, 22);
             $('dplay').style.display = last && dE && dE.id === 'd6' ? 'inline-block' : 'none';
             $('dgamelan').style.display = dE && dE.id === 'd8' ? 'inline-block' : 'none';
+            $('dsyair').style.display = last && dE && dE.id === 'd2' ? 'inline-block' : 'none'; updSyairBtn(syairPlaying);
             $('dpawan').style.display = last && dE && ['u3', 'l3'].includes(dE.id) ? 'inline-block' : 'none'; $('dpawan').onclick = () => openPawanGame(dE.id);
             $('daleale').style.display = last && dE && ['l1', 'l2', 'l3', 'l4'].includes(dE.id) ? 'inline-block' : 'none'; $('daleale').onclick = () => openAlealeGame();
             $('dnext').textContent = last ? 'Selesai' : 'Lanjut ▶'; $('dcard').style.display = last && dE ? 'inline-block' : 'none'; speak(t)
@@ -5372,7 +5401,7 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
             seen.add(e.id); hud(); try { localStorage.setItem('ketapang-seen', JSON.stringify([...seen])) } catch (_) { } say(gn, L, e)
         }
         function dlgNext() { const t = dLines[dPage]; if ($('dtext').textContent.length < t.length) { clearInterval(dTimer); $('dtext').textContent = t; return } if (dPage < dLines.length - 1) { dPage++; typeLine() } else closeDlg() }
-        function closeDlg() { if (!dlgOpen) return; clearInterval(dTimer); stopVoice(); dlgOpen = false; open = false; document.body.classList.remove('dlgon'); $('dlg').style.display = 'none' }
+        function closeDlg() { if (!dlgOpen) return; clearInterval(dTimer); stopVoice(); stopSyair(true); dlgOpen = false; open = false; document.body.classList.remove('dlgon'); $('dlg').style.display = 'none' }
         $('dnext').onclick = dlgNext;
         $('dcard').onclick = () => { const e = dE; closeDlg(); show(e) };
         $('dvoice').onclick = () => { voiceOn = !voiceOn; $('dvoice').textContent = voiceOn ? '🔊 Suara' : '🔇 Suara'; if (voiceOn && dlgOpen) speak(dLines[dPage]); else stopVoice(); saveSet(); updSet() };
