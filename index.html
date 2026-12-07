@@ -5480,7 +5480,7 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         CRECT.forEach(r => { r[0] = MX(r[0]); r[1] = MX(r[1]); r[2] = MZ(r[2]); r[3] = MZ(r[3]) });
         const camOk = (x, z) => !inB(x, z) || (me.y > RH + 2 ? (x > MX(-17.8) && x < MX(17.8) && z > MZ(-17.8) && z < MZ(5.8)) : CRECT.some(r => x > r[0] && x < r[1] && z > r[2] && z < r[3]));
         (function loop() {
-            requestAnimationFrame(loop); const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime; if (document.getElementById('pawan-game')?.open || document.getElementById('batik-game')?.open || document.getElementById('aleale-game')?.open) return; let moving = false;
+            requestAnimationFrame(loop); const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime; if (document.getElementById('pawan-game')?.open || document.getElementById('batik-game')?.open || document.getElementById('aleale-game')?.open || document.getElementById('gamelan-game')?.open) return; let moving = false;
             if (!started) {
                 const an = Math.sin(t * .12) * .8;
                 cam.position.set(Math.sin(an) * 50, 12 + Math.sin(t * .2) * 2, -4 + Math.cos(an) * 50);
