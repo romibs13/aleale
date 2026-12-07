@@ -1204,7 +1204,7 @@
             const lathe = (pts, c) => new THREE.Mesh(new THREE.LatheGeometry(pts.map(q => new THREE.Vector2(q[0], q[1])), 18), new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide }));
             const flat = (geo, c) => new THREE.Mesh(geo, new THREE.MeshPhongMaterial({ color: c, flatShading: true, specular: 0x111111, shininess: 5 }));
             /* Miniatur sejarah Ketapang di atas meja koleksi berornamen Melayu. */
-            if (['candinegeribaru', 'keramatsembilan', 'tuapekkong'].includes(k)) {
+            if (['candinegeribaru', 'keramatsembilan'].includes(k)) {
                 const add = (w, h, d, x, y, z, c) => { const m = part(new B(w, h, d), c, x, y, z); g.add(m); return m };
                 const wood = 0x563b29, gold = 0xc99b46;
                 // Kaki, pengikat, tepian kuningan, dan alas diorama.
@@ -1212,7 +1212,7 @@
                 add(2.34, .08, .1, 0, .28, -.65, wood); add(2.34, .08, .1, 0, .28, .65, wood);
                 add(2.7, .15, 1.8, 0, .94, 0, wood); add(2.73, .035, 1.83, 0, 1.025, 0, gold); add(2.52, .06, 1.62, 0, 1.07, 0, 0x6b7055);
                 const band = new THREE.Mesh(new B(2.5, .16, .025), new THREE.MeshLambertMaterial({ map: dykTex(256, 64, '#543823', '#e0c27c', '#8f4630', 6, 1) })); band.position.set(0, .89, .914); g.add(band);
-                const names = { candinegeribaru: '01 · Situs Candi Negeri Baru', keramatsembilan: '02 · Makam Keramat Sembilan', tuapekkong: '03 · Kelenteng Tua Pek Kong' };
+                const names = { candinegeribaru: '01 · Situs Candi Negeri Baru', keramatsembilan: '02 · Makam Keramat Sembilan' };
                 const plaque = tex(1024, 200, (ctx, W, H) => { ctx.fillStyle = '#243d36'; ctx.fillRect(0, 0, W, H); ctx.strokeStyle = '#c99b46'; ctx.lineWidth = 6; ctx.strokeRect(8, 8, W - 16, H - 16); ctx.textAlign = 'center'; ctx.fillStyle = '#f2e1bc'; ctx.font = 'bold 42px Georgia'; ctx.fillText(names[k], W / 2, 73); ctx.font = '26px Georgia'; ctx.fillText('Jejak Ketapang • Warisan Sejarah', W / 2, 121); ctx.font = '22px Georgia'; ctx.fillText('Miniatur simbolis', W / 2, 159) }, 1, 1);
                 const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.35, .46), new THREE.MeshBasicMaterial({ map: plaque })); sign.position.set(0, .6, .94); g.add(sign);
                 if (k === 'candinegeribaru') {
@@ -1235,35 +1235,11 @@
                         [-.115, .115].forEach(dz => { add(.12, .21, .045, x, 1.27, z + dz, 0x96978b); const cap = part(new THREE.SphereGeometry(.062, 8, 6), 0x96978b, x, 1.38, z + dz); cap.scale.set(1, .65, .4); g.add(cap) });
                     }
                 }
-                if (k === 'tuapekkong') {
-                    // Ilustrasi kelenteng merah: ruang sembahyang, atap melengkung, naga dan lentera.
-                    const red = 0xa93428, roofColor = 0x624b3d;
-                    add(2.14, .12, 1.36, 0, 1.18, 0, 0xada18b);
-                    add(1.84, .7, .92, 0, 1.59, -.12, red);
-                    add(.52, .57, .035, 0, 1.53, .355, 0x362c25);
-                    [-.64, .64].forEach(x => { add(.28, .33, .035, x, 1.65, .355, 0x594e36); add(.32, .035, .05, x, 1.83, .38, gold) });
-                    [-.87, .87].forEach(x => { add(.075, .72, .075, x, 1.6, .51, red); add(.12, .055, .12, x, 1.27, .51, gold); add(.12, .055, .12, x, 1.93, .51, gold) });
-                    add(1.95, .09, .15, 0, 1.94, .51, red);
-                    [-1, 1].forEach(side => {
-                        const roof = add(2.16, .07, .77, 0, 2.08, side * .29 - .1, roofColor); roof.rotation.x = side * .46;
-                        const edge = add(2.22, .045, .13, 0, 1.98, side * .64 - .1, gold); edge.rotation.x = -side * .35;
-                        [-1, 1].forEach(end => { const tip = add(.24, .06, .16, end * 1.12, 2.03, side * .64 - .1, roofColor); tip.rotation.z = end * .5 });
-                        // Dua ornamen naga pada bubungan atap.
-                        const curve = new THREE.CatmullRomCurve3([[side * .12, 2.3, -.1], [side * .38, 2.42, -.1], [side * .65, 2.33, -.1], [side * .83, 2.5, -.1]].map(v => new THREE.Vector3(...v)));
-                        g.add(part(new THREE.TubeGeometry(curve, 16, .025, 6, false), gold, 0, 0, 0));
-                        const head = part(new THREE.SphereGeometry(.065, 10, 8), gold, side * .83, 2.5, -.1); head.scale.set(1.3, .65, .7); g.add(head);
-                        const lantern = part(new THREE.SphereGeometry(.085, 12, 8), red, side * .66, 1.82, .53); lantern.scale.y = 1.2; g.add(lantern); add(.025, .07, .025, side * .66, 1.68, .53, gold);
-                    });
-                    add(.42, .07, .18, 0, 1.25, .67, 0xada18b);
-                    // Meja altar dan figur simbolis pada ruang sembahyang.
-                    add(.34, .11, .13, 0, 1.42, .38, red);
-                    g.add(part(new THREE.CylinderGeometry(.045, .075, .13, 10), gold, 0, 1.53, .37), part(new THREE.SphereGeometry(.043, 10, 8), gold, 0, 1.63, .37));
-                }
 
                 g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true } }); return g;
             }
             /* Pajangan sejarah: geometri ringan, tanpa ketergantungan aset eksternal. */
-            if (['rebana', 'baboretn', 'masjidpawan', 'gunungpalung', 'tengkuyung'].includes(k)) {
+            if (['rebana', 'baboretn', 'gunungpalung', 'tengkuyung'].includes(k)) {
                 const wood = 0x543823, gold = 0xc99b46, cream = 0xeee0bd, green = 0x31594b;
                 const slab = (w, h, d, x, y, z, c) => { const m = part(new B(w, h, d), c, x, y, z); g.add(m); return m };
                 const plaque = (lines, w, h, x, y, z) => {
@@ -1340,18 +1316,6 @@
                     });
                     plaque(['BABORETN', 'Rayah Boretn • Tradisi lisan'], 2.35, .5, 0, 1.65, -.4);
                     plaque(['Diorama simbolis', 'Bukan rekonstruksi ritual'], 1.65, .3, 0, .15, .86);
-                }
-                if (k === 'masjidpawan') {
-                    slab(2.45, .025, .4, 0, .275, .51, 0x4d9298);
-                    for (let i = 0; i < 7; i++)slab(.2, .008, .014, -1 + i * .34, .292, .45 + (i % 2) * .13, 0x98c6bf);
-                    slab(1.65, .12, 1.0, 0, .36, -.16, 0xc5b58d); slab(1.35, .65, .8, 0, .745, -.16, cream);
-                    slab(.23, .43, .025, 0, .64, .255, green);
-                    [-.44, .44].forEach(x => { slab(.2, .26, .025, x, .8, .255, green); slab(.025, .28, .03, x, .8, .273, gold) });
-                    [[1.2, .38, 1.21], [.85, .32, 1.53], [.48, .28, 1.8]].forEach(([r, h, y]) => { const roof = part(new THREE.ConeGeometry(r, h, 4), green, 0, y, -.16); roof.rotation.y = Math.PI / 4; roof.scale.z = .8; g.add(roof) });
-                    g.add(part(new S(.055, 10, 8), gold, 0, 1.98, -.16));
-                    slab(.37, .05, .24, 0, .3, .33, wood);
-                    plaque(['MASJID & SUNGAI PAWAN', 'Ilustrasi simbolis'], 2.25, .42, 0, .12, .86);
-                    plaque(['JEJAK ISLAM KETAPANG', 'Abad ke-16 • 1876–1908 • 1952'], 2.5, .42, 0, 2.35, -.48);
                 }
             }
 
@@ -1861,6 +1825,496 @@
                         sampan.position.y = yWater + .01 + Math.sin(t * 2.6 + 1.2) * .005;
                         sampan.rotation.z = Math.sin(t * 2.1 + .8) * .032;
                         palms.forEach(p => { p.crown.rotation.z = Math.sin(t * 1.25 + p.phase) * .045 });
+                    };
+                }
+
+                g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true } });
+                return g;
+            }
+
+            /* ===== DIORAMA REALISTIS LANTAI 2: JEJAK ISLAM NUSANTARA (MASJID TUA) & KELENTENG TUA PEK KONG ===== */
+            if (k === 'masjidpawan' || k === 'tuapekkong') {
+                const std = o => new THREE.MeshStandardMaterial(o);
+                const addM = (geo, m, x = 0, y = 0, z = 0, par = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); par.add(o); return o };
+                const piv = (x = 0, y = 0, z = 0, par = g) => { const o = new THREE.Group(); o.position.set(x, y, z); par.add(o); return o };
+                const tube = (pts, r, m, par = g, seg = 20, rad = 8) => addM(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), seg, r, rad, false), m, 0, 0, 0, par);
+
+                const ulinTex = tex(256, 256, (c, W, Hc) => {
+                    c.fillStyle = '#472f1e'; c.fillRect(0, 0, W, Hc);
+                    for (let i = 0; i < 120; i++) {
+                        const y = Math.random() * Hc;
+                        c.strokeStyle = i % 3 ? 'rgba(30,17,9,.38)' : 'rgba(145,98,60,.24)';
+                        c.lineWidth = 1 + Math.random() * 2;
+                        c.beginPath(); c.moveTo(0, y); c.bezierCurveTo(W * .33, y + (Math.random() - .5) * 6, W * .66, y + (Math.random() - .5) * 6, W, y); c.stroke();
+                    }
+                    spk(c, W, Hc, 280, .06);
+                }, 2, 2);
+
+                const ulinMat = std({ map: ulinTex, roughness: .78, metalness: .04 });
+                const darkWood = std({ color: 0x352215, roughness: .82, metalness: .04 });
+                const goldTrim = std({ color: 0xd9a944, roughness: .32, metalness: .65 });
+                const greenSkirt = std({ color: 0x1d4338, roughness: .72, metalness: .05 });
+                const stoneMat = std({ color: 0x8a877d, roughness: .88, metalness: .03 });
+
+                const H = k === 'tuapekkong' ? .56 : .42, T = H + .046;
+                [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => {
+                    addM(new C(.048, .054, H, 12), darkWood, sx * 1.14, H / 2, sz * .66);
+                    addM(new C(.058, .06, .042, 12), goldTrim, sx * 1.14, .021, sz * .66);
+                });
+                addM(new B(2.42, H - .12, 1.44), greenSkirt, 0, H / 2 - .02, 0);
+                addM(new B(2.45, .09, 1.47), new THREE.MeshLambertMaterial({ map: dykTex(256, 64, '#24140c', '#e6b84c', '#b52a1e', 5, 1) }), 0, H - .08, 0);
+                addM(new B(2.65, .065, 1.65), ulinMat, 0, H, 0);
+                addM(new B(2.69, .024, 1.69), goldTrim, 0, H + .035, 0);
+
+                const museumCard = (lines, w, h, x, y, z) => {
+                    const cvTex = tex(768, Math.round(768 * h / w), (c, W, Hc) => {
+                        c.fillStyle = '#18332b'; c.fillRect(0, 0, W, Hc);
+                        c.strokeStyle = '#d9a944'; c.lineWidth = 8; c.strokeRect(10, 10, W - 20, Hc - 20);
+                        c.textAlign = 'center'; c.textBaseline = 'middle';
+                        lines.forEach((line, i) => {
+                            let sz = i === 0 ? 44 : 26;
+                            c.font = (i === 0 ? 'bold ' : '') + sz + 'px Georgia,serif';
+                            while (c.measureText(line).width > W - 52 && sz > 14) { sz--; c.font = (i === 0 ? 'bold ' : '') + sz + 'px Georgia,serif' }
+                            c.fillStyle = i === 0 ? '#f6e1ae' : '#d8e3da';
+                            c.fillText(line, W / 2, Hc * (i + 1) / (lines.length + 1));
+                        });
+                    }, 1, 1);
+                    return addM(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: cvTex }), x, y, z);
+                };
+
+                /* =========================================================
+                   1. DIORAMA REALISTIS: JEJAK ISLAM KETAPANG (MASJID TUA AT-TAQWA & SUNGAI PAWAN)
+                   ========================================================= */
+                if (k === 'masjidpawan') {
+                    const yGround = T + .05;
+                    const yWater = T + .035;
+
+                    /* Tekstur genteng hijau, kubah bawang sirap kayu ulin, tembok krem-persik, & Sungai Pawan */
+                    const greenTileTex = tex(256, 256, (c, W, Hc) => {
+                        c.fillStyle = '#2d6e4f'; c.fillRect(0, 0, W, Hc);
+                        const rows = 14, cols = 10, rh = Hc / rows, cw = W / cols;
+                        for (let r = 0; r < rows; r++) {
+                            const off = (r % 2) * (cw * .5);
+                            for (let i = -1; i <= cols; i++) {
+                                const l = 29 + ((r * 7 + i * 5) & 5) * 1.6;
+                                c.fillStyle = `hsl(152,42%,${l}%)`;
+                                c.fillRect(i * cw + off + 1, r * rh + 1, cw - 2, rh - 1.5);
+                                c.fillStyle = 'rgba(10,36,24,.45)';
+                                c.fillRect(i * cw + off, r * rh + rh - 2, cw, 2);
+                            }
+                        }
+                    }, 4, 3);
+                    const domeSirapTex = tex(256, 256, (c, W, Hc) => {
+                        const grd = c.createLinearGradient(0, 0, 0, Hc);
+                        grd.addColorStop(0, '#4f4a45'); grd.addColorStop(.5, '#6c665f'); grd.addColorStop(1, '#3d3834');
+                        c.fillStyle = grd; c.fillRect(0, 0, W, Hc);
+                        const rows = 18, cols = 14, rh = Hc / rows, cw = W / cols;
+                        for (let r = 0; r < rows; r++) {
+                            const off = (r % 2) * (cw * .5);
+                            for (let i = -1; i <= cols; i++) {
+                                const v = 64 + ((r * 11 + i * 17) & 31);
+                                c.fillStyle = `rgba(${v},${v - 4},${v - 8},.55)`;
+                                c.fillRect(i * cw + off + 1, r * rh + 1, cw - 2, rh - 1.5);
+                                c.fillStyle = 'rgba(18,16,14,.55)';
+                                c.fillRect(i * cw + off, r * rh + rh - 1.8, cw, 1.8);
+                            }
+                        }
+                        spk(c, W, Hc, 450, .09);
+                    }, 3, 2);
+                    const riverTex = tex(512, 128, (c, W, Hc) => {
+                        const grd = c.createLinearGradient(0, 0, 0, Hc);
+                        grd.addColorStop(0, '#2a6b70'); grd.addColorStop(.5, '#38838a'); grd.addColorStop(1, '#266166');
+                        c.fillStyle = grd; c.fillRect(0, 0, W, Hc);
+                        for (let i = 0; i < 85; i++) {
+                            const px = Math.random() * W, py = Math.random() * Hc, len = 18 + Math.random() * 34;
+                            c.strokeStyle = i % 2 ? 'rgba(210,242,240,.35)' : 'rgba(20,58,64,.3)';
+                            c.lineWidth = 1.4; c.beginPath(); c.moveTo(px, py); c.quadraticCurveTo(px + len * .5, py + 2, px + len, py); c.stroke();
+                        }
+                    }, 3, 1);
+                    const stuccoTex = tex(256, 256, (c, W, Hc) => {
+                        c.fillStyle = '#ebd2b2'; c.fillRect(0, 0, W, Hc);
+                        spk(c, W, Hc, 600, .045);
+                    }, 2, 2);
+                    const courtTex = tex(256, 256, (c, W, Hc) => {
+                        c.fillStyle = '#c5b89d'; c.fillRect(0, 0, W, Hc);
+                        c.strokeStyle = 'rgba(95,84,66,.26)'; c.lineWidth = 2;
+                        for (let i = 0; i <= W; i += 32) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, Hc); c.stroke(); c.beginPath(); c.moveTo(0, i); c.lineTo(W, i); c.stroke() }
+                        spk(c, W, Hc, 400, .06);
+                    }, 4, 3);
+
+                    const stuccoMat = std({ map: stuccoTex, roughness: .84 });
+                    const peachWallMat = std({ color: 0xe6b88e, roughness: .82 });
+                    const mosqueGreenMat = std({ color: 0x1d684a, roughness: .55, metalness: .06 });
+                    const greenRoofMat = std({ map: greenTileTex, bumpMap: greenTileTex, bumpScale: .015, roughness: .72, metalness: .05 });
+                    const domeMat = std({ map: domeSirapTex, bumpMap: domeSirapTex, bumpScale: .02, roughness: .84, metalness: .08 });
+                    const glassMat = std({ color: 0x1a3036, roughness: .22, metalness: .45 });
+                    const warmGlowMat = std({ color: 0xffe6ad, emissive: 0xffb347, emissiveIntensity: .85, roughness: .35 });
+                    const riverMat = std({ color: 0x7bc2c7, map: riverTex, roughness: .16, metalness: .28, transparent: true, opacity: .9 });
+
+                    /* Dasar halaman masjid (belakang) & tepian Sungai Pawan (depan) */
+                    addM(new B(2.48, .035, 1.48), std({ color: 0x3b4d3e, roughness: .92 }), 0, T + .018, 0);
+                    addM(new B(2.46, .016, .38), riverMat, 0, yWater, .53);
+                    /* Daratan halaman masjid & rumput samping */
+                    addM(new B(2.48, .06, 1.12), std({ color: 0x527442, roughness: .92 }), 0, T + .035, -.18);
+                    addM(new B(1.86, .02, .94), std({ map: courtTex, roughness: .88 }), .06, yGround + .015, -.14);
+                    /* Turap batu tepi sungai & tangga/dermaga kayu sederhana */
+                    addM(new B(2.48, .065, .04), stoneMat, 0, T + .04, .37);
+                    addM(new B(.34, .022, .22), ulinMat, .06, yWater + .028, .44);
+                    [-.13, .13].forEach(dx => addM(new C(.012, .014, .11, 6), darkWood, .06 + dx, yWater, .52));
+                    /* Sampan kecil di tepian Sungai Pawan */
+                    const sampan = piv(-.64, yWater + .014, .54); sampan.rotation.y = .12;
+                    const shS = new THREE.Shape(); shS.moveTo(-.22, 0); shS.quadraticCurveTo(0, .065, .22, 0); shS.quadraticCurveTo(0, -.065, -.22, 0);
+                    const sGeo = new THREE.ExtrudeGeometry(shS, { depth: .035, bevelEnabled: true, bevelThickness: .006, bevelSize: .006, bevelSegments: 2 });
+                    const sMesh = addM(sGeo, ulinMat, 0, .025, 0, sampan); sMesh.rotation.x = Math.PI / 2;
+
+                    /* === BANGUNAN UTAMA MASJID AT-TAQWA KETAPANG (foto/foto42.jpg) === */
+                    const mG = piv(.08, yGround + .025, -.18);
+                    /* Pondasi plinth & ruang shalat utama */
+                    addM(new B(1.48, .06, .96), stoneMat, 0, .03, -.04, mG);
+                    addM(new B(1.38, .46, .84), stuccoMat, 0, .29, -.04, mG);
+                    /* Lis hijau bagian atas dinding & pilar sudut */
+                    addM(new B(1.41, .032, .87), mosqueGreenMat, 0, .52, -.04, mG);
+                    [[-.68, -.45], [.68, -.45], [-.68, .37], [.68, .37]].forEach(([px, pz]) => addM(new B(.065, .48, .065), peachWallMat, px, .29, pz, mG));
+
+                    /* Helper jendela lancip Islami khas Masjid At-Taqwa (kaca atas lancip + krepyak putih bawah) */
+                    const addArchWin = (wx, wy, wz, ry = 0) => {
+                        const wg = piv(wx, wy, wz, mG); wg.rotation.y = ry;
+                        addM(new B(.135, .25, .016), std({ color: 0xf5efe2, roughness: .7 }), 0, 0, 0, wg);
+                        addM(new B(.105, .14, .022), glassMat, 0, .035, .003, wg);
+                        const tri = new THREE.Shape(); tri.moveTo(-.056, 0); tri.lineTo(.056, 0); tri.lineTo(0, .055); tri.closePath();
+                        addM(new THREE.ExtrudeGeometry(tri, { depth: .022, bevelEnabled: false }), glassMat, 0, .105, -.008, wg);
+                        addM(new B(.105, .07, .020), std({ color: 0xe6e2d8, roughness: .75 }), 0, -.075, .003, wg);
+                    };
+                    /* Jendela lancip di dinding depan (samping serambi) & dinding kiri/kanan */
+                    [-.52, .52].forEach(wx => addArchWin(wx, .28, .385, 0));
+                    [-.30, -.04, .22].forEach(wz => {
+                        addArchWin(.695, .28, wz, Math.PI / 2);
+                        addArchWin(-.695, .28, wz, -Math.PI / 2);
+                    });
+
+                    /* Serambi / Portiko Depan Beratap Pelana + Tulisan "MASJID AT-TAQWA" (foto/foto42.jpg) */
+                    const portZ = .46;
+                    addM(new B(.74, .06, .34), stoneMat, 0, .03, portZ, mG);
+                    /* 4 Pilar serambi depan & lengkungan atas */
+                    [-.32, -.16, .16, .32].forEach(px => addM(new B(.048, .42, .048), peachWallMat, px, .27, portZ + .12, mG));
+                    addM(new B(.70, .09, .055), stuccoMat, 0, .46, portZ + .12, mG);
+                    /* Papan nama "MASJID AT-TAQWA" hijau di atas serambi */
+                    const mSignTex = tex(512, 80, (c, W, Hc) => {
+                        c.fillStyle = '#ebd2b2'; c.fillRect(0, 0, W, Hc);
+                        c.fillStyle = '#196245'; c.font = 'bold 42px Georgia,serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+                        c.fillText('MASJID   AT-TAQWA', W / 2, Hc / 2);
+                    }, 1, 1);
+                    addM(new THREE.PlaneGeometry(.64, .082), new THREE.MeshBasicMaterial({ map: mSignTex }), 0, .465, portZ + .152, mG);
+                    /* Gevel segitiga serambi depan & atap pelana hijau */
+                    const pGable = new THREE.Shape(); pGable.moveTo(-.37, 0); pGable.lineTo(.37, 0); pGable.lineTo(0, .20); pGable.closePath();
+                    addM(new THREE.ExtrudeGeometry(pGable, { depth: .04, bevelEnabled: false }), stuccoMat, 0, .50, portZ + .10, mG);
+                    [-1, 1].forEach(side => {
+                        const pr = addM(new B(.44, .026, .42), greenRoofMat, side * .19, .60, portZ - .03, mG);
+                        pr.rotation.z = -side * .49;
+                    });
+                    addM(new B(.04, .03, .44), mosqueGreenMat, 0, .705, portZ - .03, mG);
+
+                    /* Pintu masuk utama terbuka berbingkai putih + cahaya hangat interior & Bedug di serambi kanan */
+                    const mGlow = addM(new B(.22, .30, .02), warmGlowMat, 0, .22, .385, mG);
+                    addM(new B(.27, .34, .016), std({ color: 0xf4efe4, roughness: .7 }), 0, .23, .378, mG);
+                    /* Bedug tradisional menggantung di sisi kanan serambi (persis foto/foto42.jpg) */
+                    const bdg = piv(.22, .14, portZ + .02, mG); bdg.rotation.y = -.25;
+                    [-.06, .06].forEach(bx => addM(new B(.014, .14, .014), darkWood, bx, 0, 0, bdg));
+                    const bDrum = addM(new C(.048, .042, .13, 12), ulinMat, 0, .03, 0, bdg); bDrum.rotation.z = Math.PI / 2;
+                    addM(new C(.044, .044, .008, 12), std({ color: 0xe6d5b2, roughness: .8 }), .065, .03, 0, bdg).rotation.z = Math.PI / 2;
+
+                    /* Atap Limas Genteng Hijau Utama */
+                    const mainRoof = addM(new THREE.ConeGeometry(1.14, .32, 4), greenRoofMat, 0, .68, -.04, mG);
+                    mainRoof.rotation.y = Math.PI / 4; mainRoof.scale.set(1.06, 1, .76);
+
+                    /* Leher Kubah Segi Delapan & Kubah Bawang Sirap Kayu Ulin Ikonik (foto/foto42.jpg) */
+                    addM(new C(.29, .33, .13, 8), darkWood, 0, .86, -.04, mG);
+                    const skirt = addM(new THREE.ConeGeometry(.44, .10, 8), domeMat, 0, .87, -.04, mG);
+                    skirt.rotation.y = Math.PI / 8;
+                    const domePts = [
+                        [0, 0], [.25, 0], [.36, .10], [.40, .21], [.37, .33], [.28, .44], [.15, .54], [.05, .62], [0, .68]
+                    ].map(([r, y]) => new THREE.Vector2(r, y));
+                    const onionDome = addM(new THREE.LatheGeometry(domePts, 24), domeMat, 0, .91, -.04, mG);
+                    /* Mustaka puncak kubah & bulan sabit emas */
+                    addM(new C(.008, .014, .14, 8), goldTrim, 0, 1.64, -.04, mG);
+                    addM(new S(.028, 10, 8), goldTrim, 0, 1.61, -.04, mG);
+                    const cres = addM(new THREE.TorusGeometry(.032, .007, 8, 16, Math.PI * 1.4), goldTrim, 0, 1.72, -.04, mG);
+                    cres.rotation.z = .55;
+
+                    /* Pagar Tembok Krem-Persik Berlengkung Teralis Besi (foto/foto42.jpg) */
+                    const fenceArchTex = tex(256, 96, (c, W, Hc) => {
+                        c.fillStyle = '#e6b88e'; c.fillRect(0, 0, W, Hc);
+                        c.fillStyle = '#7e2f24'; c.fillRect(0, Hc - 10, W, 10);
+                        c.fillStyle = '#f2d9be'; c.fillRect(0, 0, W, 9);
+                        /* Bukaan lengkung besi hitam di tengah tiap segmen pagar */
+                        c.fillStyle = '#252624';
+                        c.beginPath(); c.arc(W / 2, Hc - 10, 56, Math.PI, 0); c.closePath(); c.fill();
+                        c.fillStyle = 'rgba(195,180,152,.78)';
+                        c.beginPath(); c.arc(W / 2, Hc - 10, 50, Math.PI, 0); c.closePath(); c.fill();
+                        c.strokeStyle = '#302c28'; c.lineWidth = 3;
+                        for (let x = W / 2 - 42; x <= W / 2 + 42; x += 14) { c.beginPath(); c.moveTo(x, Hc - 10); c.lineTo(x, Hc - 56); c.stroke() }
+                        c.beginPath(); c.arc(W / 2, Hc - 10, 52, Math.PI, 0); c.stroke();
+                    }, 2, 1);
+                    const fenceSegMat = std({ map: fenceArchTex, roughness: .82 });
+                    /* Pagar depan kiri & kanan jalan masuk */
+                    [-.56, .66].forEach(fx => {
+                        addM(new B(.66, .16, .035), fenceSegMat, fx, yGround + .09, .30);
+                        addM(new B(.065, .20, .065), peachWallMat, fx - .33, yGround + .11, .30);
+                        addM(new B(.065, .20, .065), peachWallMat, fx + .33, yGround + .11, .30);
+                    });
+                    /* Pagar samping kanan */
+                    const fRight = addM(new B(.94, .16, .035), fenceSegMat, .99, yGround + .09, -.17); fRight.rotation.y = Math.PI / 2;
+
+                    /* Rumpun Palem Merah Ikonik di Sisi Kiri Masjid (foto/foto42.jpg) */
+                    const redPalms = [];
+                    [[-.94, -.10, .82, .05], [-.82, -.24, .74, -.04], [-1.02, .04, .64, .08], [-.88, .12, .56, -.05]].forEach(([px, pz, ph, bend]) => {
+                        const pg = piv(px, yGround + .02, pz);
+                        tube([[0, 0, 0], [bend * .5, ph * .5, 0], [bend, ph, 0]], .016, std({ color: 0x5c6848, roughness: .85 }), pg, 8, 6);
+                        /* Pelepah merah khas palem merah (Cyrtostachys renda) */
+                        addM(new C(.02, .022, .14, 7), std({ color: 0xb82b22, roughness: .65 }), bend, ph - .05, 0, pg);
+                        const cr = piv(bend, ph + .02, 0, pg);
+                        for (let i = 0; i < 6; i++) {
+                            const a = i * Math.PI * 2 / 6;
+                            const fr = piv(0, 0, 0, cr); fr.rotation.y = a;
+                            addM(new B(.036, .007, .22), std({ color: 0x2f7036, roughness: .75 }), 0, .02, .11, fr).rotation.x = .28;
+                        }
+                        redPalms.push({ cr, phase: px * 4 + pz * 3 });
+                    });
+                    [[-.92, .18, .09], [.96, -.54, .10], [-1.06, -.48, .11]].forEach(([bx, bz, br]) => {
+                        addM(new THREE.IcosahedronGeometry(br, 1), std({ color: 0x346b36, roughness: .88 }), bx, yGround + br * .65, bz).scale.set(1.2, .75, 1.1);
+                    });
+
+                    /* Plakat museum rapi di depan meja */
+                    museumCard(['JEJAK ISLAM KETAPANG', 'Masjid Tua At-Taqwa • Tepian Sungai Pawan (1876 • 1952)'], 2.02, .22, 0, .20, .725);
+
+                    g.userData.anim = t => {
+                        riverTex.offset.x = (t * .04) % 1;
+                        mGlow.material.emissiveIntensity = .75 + Math.sin(t * 2.6) * .15;
+                        sampan.position.y = yWater + .014 + Math.sin(t * 2.4) * .004;
+                        sampan.rotation.z = Math.sin(t * 1.9) * .025;
+                        redPalms.forEach(p => { p.cr.rotation.z = Math.sin(t * 1.4 + p.phase) * .045 });
+                    };
+                }
+
+                /* =========================================================
+                   2. DIORAMA REALISTIS: KELENTENG TUA PEK KONG (foto/foto48.jpg)
+                   ========================================================= */
+                if (k === 'tuapekkong') {
+                    const yGround = T + .04;
+
+                    /* Tekstur genteng keramik gelap, kaligrafi tiang emas, & lantai terakota */
+                    const tileDarkTex = tex(256, 256, (c, W, Hc) => {
+                        c.fillStyle = '#252326'; c.fillRect(0, 0, W, Hc);
+                        for (let i = 0; i < W; i += 16) {
+                            c.fillStyle = '#36343a'; c.fillRect(i + 2, 0, 10, Hc);
+                            c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(i, 0, 2, Hc);
+                        }
+                        for (let y = 0; y < Hc; y += 22) { c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(0, y, W, 2) }
+                    }, 4, 2);
+                    const yardTileTex = tex(256, 256, (c, W, Hc) => {
+                        c.fillStyle = '#9a7e67'; c.fillRect(0, 0, W, Hc);
+                        c.strokeStyle = 'rgba(58,42,32,.32)'; c.lineWidth = 2;
+                        for (let i = 0; i <= W; i += 32) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i, Hc); c.stroke(); c.beginPath(); c.moveTo(0, i); c.lineTo(W, i); c.stroke() }
+                        spk(c, W, Hc, 450, .06);
+                    }, 4, 3);
+                    const blueRoofTex = tex(128, 128, (c, W, Hc) => {
+                        c.fillStyle = '#335d75'; c.fillRect(0, 0, W, Hc);
+                        for (let i = 0; i < W; i += 12) { c.fillStyle = '#477a96'; c.fillRect(i + 2, 0, 7, Hc) }
+                    }, 3, 2);
+
+                    const redLacquer = std({ color: 0xb8221c, roughness: .42, metalness: .08 });
+                    const deepRed = std({ color: 0x851612, roughness: .52, metalness: .06 });
+                    const tileDarkMat = std({ map: tileDarkTex, bumpMap: tileDarkTex, bumpScale: .018, roughness: .62, metalness: .16 });
+                    const blueRoofMat = std({ map: blueRoofTex, roughness: .52, metalness: .22 });
+                    const royalBlue = std({ color: 0x1e5394, roughness: .5, metalness: .12 });
+                    const jadeGreen = std({ color: 0x2d8a5b, roughness: .46, metalness: .18 });
+                    const dragonGold = std({ color: 0xe6b63c, roughness: .32, metalness: .64 });
+                    const lanternMat = std({ color: 0xff3b24, emissive: 0xff2a00, emissiveIntensity: 1.05, roughness: .35 });
+                    const altarGlowMat = std({ color: 0xffe09c, emissive: 0xff9e2c, emissiveIntensity: .95, roughness: .3 });
+
+                    /* Pelataran halaman kelenteng */
+                    addM(new B(2.48, .04, 1.48), std({ map: yardTileTex, roughness: .88 }), 0, T + .02, 0);
+
+                    /* === BANGUNAN UTAMA KELENTENG TUA PEK KONG === */
+                    const tp = piv(-.04, yGround, -.08);
+                    /* Teras batu bertingkat & tangga lebar tengah */
+                    addM(new B(1.52, .11, .98), std({ color: 0x70584c, roughness: .84 }), 0, .055, .02, tp);
+                    for (let s = 0; s < 4; s++) addM(new B(.78, .028, .055), std({ color: 0x624a3f, roughness: .85 }), 0, .014 + s * .026, .62 - s * .042, tp);
+
+                    /* Ruang sembahyang dalam (Recessed Sanctuary + Altar Merah & Emas) */
+                    addM(new B(1.36, .64, .54), deepRed, 0, .43, -.18, tp);
+                    addM(new B(.54, .48, .03), altarGlowMat, 0, .37, .095, tp);
+                    /* Kusen pintu ruang sembahyang & panel lukisan atas */
+                    [-.28, .28].forEach(px => addM(new B(.04, .50, .04), goldTrim, px, .37, .105, tp));
+                    addM(new B(.66, .08, .04), redLacquer, 0, .62, .11, tp);
+                    addM(new B(.56, .05, .045), dragonGold, 0, .62, .115, tp);
+                    /* Meja altar merah-emas & hiolo kecil di dalam ruang sembahyang */
+                    addM(new B(.36, .12, .14), redLacquer, 0, .17, .14, tp);
+                    addM(new B(.38, .02, .16), dragonGold, 0, .235, .14, tp);
+                    addM(new C(.038, .03, .055, 10), dragonGold, 0, .27, .14, tp);
+
+                    /* 4 Pilar Utama Serambi Depan dengan Umpak Warna-Warni (Kuning-Hijau-Biru-Merah) + 2 Pilar Naga Dalam */
+                    const addTemplePillar = (px, pz, h, dragon = false) => {
+                        const baseY = .11;
+                        addM(new C(.048, .054, .032, 10), dragonGold, px, baseY + .016, pz, tp);
+                        addM(new C(.042, .046, .026, 10), jadeGreen, px, baseY + .044, pz, tp);
+                        addM(new C(.038, .042, .024, 10), royalBlue, px, baseY + .068, pz, tp);
+                        addM(new C(.032, .034, h, 10), redLacquer, px, baseY + .08 + h / 2, pz, tp);
+                        /* Garis kaligrafi emas vertikal (Duilian) di depan pilar */
+                        addM(new B(.014, h * .68, .008), dragonGold, px, baseY + .08 + h * .52, pz + .032, tp);
+                        if (dragon) {
+                            /* Ukiran naga hijau-emas melilit pilar (Tiang Naga khas foto/foto48.jpg) */
+                            const dPts = [];
+                            for (let i = 0; i <= 18; i++) {
+                                const u = i / 18, a = u * Math.PI * 4.2;
+                                dPts.push([px + Math.cos(a) * .044, baseY + .12 + u * (h - .08), pz + Math.sin(a) * .044]);
+                            }
+                            tube(dPts, .014, jadeGreen, tp, 24, 6);
+                            addM(new S(.028, 8, 6), dragonGold, px, baseY + .18, pz + .048, tp);
+                        }
+                    };
+                    addTemplePillar(-.68, .44, .56, false);
+                    addTemplePillar(-.36, .44, .70, false);
+                    addTemplePillar(.36, .44, .70, false);
+                    addTemplePillar(.68, .44, .56, false);
+                    /* Sepasang tiang naga di sisi dalam teras */
+                    addTemplePillar(-.24, .22, .62, true);
+                    addTemplePillar(.24, .22, .62, true);
+
+                    /* Balok lintang berukir merah-biru-emas & kisi kuning di sisi kiri/kanan (foto/foto48.jpg) */
+                    addM(new B(.76, .08, .06), redLacquer, 0, .77, .44, tp);
+                    addM(new B(.72, .04, .068), royalBlue, 0, .71, .44, tp);
+                    [-.52, .52].forEach(sx => {
+                        addM(new B(.32, .065, .05), redLacquer, sx, .68, .44, tp);
+                        addM(new B(.28, .08, .02), dragonGold, sx, .61, .44, tp);
+                        /* Pagar besi merah samping gerbang */
+                        addM(new B(.28, .22, .016), redLacquer, sx, .22, .46, tp);
+                    });
+
+                    /* Papan Nama Hitam Berhuruf Emas: 感天大帝廟 / KELENTENG TUA PEK KONG (persis foto/foto48.jpg) */
+                    const tpSignTex = tex(512, 192, (c, W, Hc) => {
+                        c.fillStyle = '#111112'; c.fillRect(0, 0, W, Hc);
+                        c.strokeStyle = '#e6b63c'; c.lineWidth = 10; c.strokeRect(8, 8, W - 16, Hc - 16);
+                        c.fillStyle = '#f2c852'; c.textAlign = 'center'; c.textBaseline = 'middle';
+                        c.font = 'bold 54px serif'; c.fillText('感 天 大 帝 廟', W / 2, 54);
+                        c.font = 'bold 34px Georgia,serif'; c.fillText('KELENTENG TUA PEK KONG', W / 2, 114);
+                        c.font = '24px Georgia,serif'; c.fillStyle = '#e8d49c'; c.fillText('Jl. MERDEKA UTARA No. 168', W / 2, 158);
+                    }, 1, 1);
+                    addM(new B(.54, .21, .03), std({ color: 0x161414, roughness: .5 }), 0, .86, .45, tp);
+                    addM(new THREE.PlaneGeometry(.52, .195), new THREE.MeshBasicMaterial({ map: tpSignTex }), 0, .86, .468, tp);
+
+                    /* === ATAP LENGKUNG BERTINGKAT (ATAP TENGAH TINGGI + 2 ATAP SAYAP) === */
+                    const addCurvedRoof = (rx, ry, rz, rw, rd, pitch) => {
+                        const rg = piv(rx, ry, rz, tp);
+                        [-1, 1].forEach(side => {
+                            const mainS = addM(new B(rw, .036, rd), tileDarkMat, 0, 0, side * (rd * .42), rg);
+                            mainS.rotation.x = side * pitch;
+                            /* Tepian atap mencuat (sweeping eaves) */
+                            const eave = addM(new B(rw + .08, .026, .10), redLacquer, 0, -.12, side * (rd * .88), rg);
+                            eave.rotation.x = -side * .28;
+                            /* 4 Ujung sudut melengkung tajam ke atas (ekor naga) */
+                            [-1, 1].forEach(end => {
+                                const tip = addM(new B(.16, .035, .10), redLacquer, end * (rw / 2 + .05), -.08, side * (rd * .88), rg);
+                                tip.rotation.z = end * .62;
+                                addM(new S(.024, 6, 6), dragonGold, end * (rw / 2 + .11), -.03, side * (rd * .88), rg);
+                            });
+                        });
+                        /* Bubungan merah melengkung dengan ujung mencuat */
+                        addM(new B(rw + .06, .055, .065), redLacquer, 0, .14, 0, rg);
+                        [-1, 1].forEach(end => {
+                            const rTip = addM(new THREE.ConeGeometry(.032, .13, 6), dragonGold, end * (rw / 2 + .06), .19, 0, rg);
+                            rTip.rotation.z = -end * .45;
+                        });
+                        return rg;
+                    };
+                    /* Atap Paviliun Tengah Tinggi */
+                    addCurvedRoof(0, 1.04, .06, .98, .58, .50);
+                    /* Atap Sayap Kiri & Kanan Bertingkat Lebih Rendah */
+                    addCurvedRoof(-.64, .82, .06, .46, .50, .46);
+                    addCurvedRoof(.64, .82, .06, .46, .50, .46);
+
+                    /* Sepasang Naga Hijau-Emas & Mustika Api Emas di Puncak Bubungan Tengah (persis foto/foto48.jpg) */
+                    addM(new S(.042, 12, 10), dragonGold, 0, 1.25, .06, tp);
+                    addM(new THREE.TorusGeometry(.055, .009, 6, 14), redLacquer, 0, 1.25, .06, tp);
+                    [-1, 1].forEach(side => {
+                        const dCurve = [
+                            [side * .10, 1.26, .06], [side * .18, 1.22, .06], [side * .28, 1.30, .06],
+                            [side * .38, 1.22, .06], [side * .47, 1.31, .06]
+                        ];
+                        tube(dCurve, .022, jadeGreen, tp, 18, 7);
+                        /* Kepala naga menghadap mustika emas + surai/ekor emas */
+                        const head = addM(new S(.038, 10, 8), jadeGreen, side * .10, 1.27, .06, tp); head.scale.set(1.3, .85, .8);
+                        addM(new THREE.ConeGeometry(.016, .06, 5), dragonGold, side * .07, 1.31, .06, tp);
+                        addM(new THREE.ConeGeometry(.024, .09, 6), dragonGold, side * .49, 1.33, .06, tp).rotation.z = -side * .6;
+                    });
+
+                    /* Lampion Merah Menyala (2 besar mengapit papan nama + deretan 7 lampion kecil + lampion gantung sisi) */
+                    const lanterns = [];
+                    [-.34, .34].forEach(lx => {
+                        const lg = piv(lx, .88, .48, tp);
+                        addM(new S(.062, 12, 10), lanternMat, 0, -.04, 0, lg).scale.set(1.1, .92, 1.1);
+                        addM(new C(.028, .028, .016, 8), dragonGold, 0, .02, 0, lg);
+                        addM(new C(.012, .016, .06, 6), dragonGold, 0, -.12, 0, lg);
+                        lanterns.push(lg);
+                    });
+                    for (let i = -3; i <= 3; i++) {
+                        addM(new S(.022, 8, 6), lanternMat, i * .075, .69, .47, tp);
+                    }
+                    [-.52, .52].forEach(lx => {
+                        [0, 1, 2].forEach(j => {
+                            const smL = piv(lx, .55 - j * .095, .47, tp);
+                            addM(new S(.030, 8, 6), lanternMat, 0, 0, 0, smL);
+                            lanterns.push(smL);
+                        });
+                    });
+
+                    /* === PENDOPO HIOLO BERATAP BIRU DI SISI KANAN (persis foto/foto48.jpg) === */
+                    const pav = piv(.92, yGround, .08);
+                    addM(new B(.48, .06, .48), stoneMat, 0, .03, 0, pav);
+                    [-.18, .18].forEach(px => [-.18, .18].forEach(pz => {
+                        addM(new C(.022, .024, .44, 8), redLacquer, px, .28, pz, pav);
+                        addM(new C(.032, .036, .03, 8), dragonGold, px, .075, pz, pav);
+                    }));
+                    const pavRoof = addM(new THREE.ConeGeometry(.42, .22, 4), blueRoofMat, 0, .61, 0, pav); pavRoof.rotation.y = Math.PI / 4;
+                    addM(new S(.028, 8, 6), dragonGold, 0, .73, 0, pav);
+                    /* Tungku Hiolo Perunggu Besar + Pagar Kayu Merah */
+                    addM(new C(.095, .07, .12, 12), std({ color: 0x6b5332, roughness: .42, metalness: .65 }), 0, .18, 0, pav);
+                    addM(new THREE.TorusGeometry(.092, .014, 6, 14), dragonGold, 0, .24, 0, pav).rotation.x = Math.PI / 2;
+                    addM(new B(.46, .14, .015), redLacquer, 0, .13, .23, pav);
+                    /* Kepulan asap dupa lembut dari tungku hiolo */
+                    const smokes = [];
+                    for (let i = 0; i < 4; i++) {
+                        const sm = addM(new S(.028, 8, 6), std({ color: 0xe6e4de, transparent: true, opacity: .35, roughness: 1 }), (i % 2 ? .015 : -.015), .27 + i * .06, 0, pav);
+                        smokes.push(sm);
+                    }
+
+                    /* === POHON BERINGIN TUA BERAKAR GANTUNG DI SISI KIRI (persis foto/foto48.jpg) === */
+                    const banyan = piv(-.98, yGround, -.14);
+                    tube([[0, 0, 0], [.04, .32, .02], [-.02, .70, -.02], [.06, 1.05, .04]], .11, std({ color: 0x453224, roughness: .92 }), banyan, 12, 8);
+                    /* Akar gantung (aerial roots) menjuntai ke tanah */
+                    for (let r = 0; r < 6; r++) {
+                        const rx = -.16 + r * .075, rz = -.08 + (r % 3) * .09;
+                        tube([[rx, .72, rz], [rx + .02, .35, rz + .02], [rx, 0, rz]], .012, std({ color: 0x563f2d, roughness: .92 }), banyan, 8, 5);
+                    }
+                    /* Tajuk beringin lebat berlapis */
+                    [[0, 1.08, 0, .34, 0x224d28], [.22, 1.02, .14, .26, 0x2a5c30], [-.20, .98, -.10, .27, 0x1d4222], [.08, 1.24, -.04, .28, 0x316936], [.26, 1.16, -.12, .22, 0x26542b]].forEach(([cx, cy, cz, cr, cc]) => {
+                        addM(new THREE.IcosahedronGeometry(cr, 1), std({ color: cc, roughness: .88 }), cx, cy, cz, banyan).scale.set(1.25, .75, 1.15);
+                    });
+
+                    /* Plakat museum rapi di bagian depan meja */
+                    museumCard(['KELENTENG TUA PEK KONG', 'Jl. Merdeka Utara • Warisan Keberagaman Ketapang'], 2.04, .24, 0, .28, .725);
+
+                    g.userData.anim = t => {
+                        lanternMat.emissiveIntensity = .95 + Math.sin(t * 3.4) * .2;
+                        altarGlowMat.emissiveIntensity = .85 + Math.sin(t * 2.5 + 1) * .15;
+                        lanterns.forEach((l, i) => { l.rotation.z = Math.sin(t * 1.7 + i * .9) * .045 });
+                        smokes.forEach((sm, i) => {
+                            const p = (t * .28 + i / 4) % 1;
+                            sm.position.y = .26 + p * .28;
+                            sm.position.x = Math.sin(t * 1.5 + i) * .025 * p;
+                            sm.scale.setScalar(.7 + p * 1.1);
+                            sm.material.opacity = .36 * (1 - p);
+                        });
                     };
                 }
 
