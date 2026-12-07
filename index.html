@@ -5749,7 +5749,7 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         const PL = { nama: '', asal: '', look: 0 };
         const LOOKS = [{ n: 'Putra Dayak', st: 'dayak' }, { n: 'Putri Melayu', st: 'melayu' }];
         function selLook() { [...$('looks').children].forEach((b, i) => { b.setAttribute('aria-pressed', String(i == PL.look)); b.style.borderColor = i == PL.look ? '#e0a81f' : ''; b.style.background = i == PL.look ? 'rgba(224,168,31,.25)' : 'transparent' }) }
-        LOOKS.forEach((l, i) => { const b = document.createElement('button'); b.className = 'b2'; b.textContent = l.n; b.onclick = () => { PL.look = i; selLook() }; $('looks').appendChild(b) });
+        LOOKS.forEach((l, i) => { const b = document.createElement('button'); b.className = 'b2'; b.textContent = l.n; b.onclick = () => { PL.look = i; selLook(); preloadIntro() }; $('looks').appendChild(b) });
         try { const v = JSON.parse(localStorage.getItem('ketapang-visitor') || '{}'); $('inNama').value = v.nama || ''; $('inAsal').value = v.asal || ''; PL.look = Number.isInteger(v.look) && v.look >= 0 && v.look < LOOKS.length ? v.look : 0 } catch (_) { }
         selLook();
         function startGame() {
@@ -5810,11 +5810,28 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         }
         if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice }
         const voiceAudio = new Audio();
-        let voiceSeq = 0;
+        voiceAudio.preload = 'auto';
+        let voiceSeq = 0, voiceUnlockCleanup = null;
+        const preloadedClips = new Set();
+        function clipUrl(key) { return 'suara/' + key + '.mp3' }
+        function preloadClip(key) {
+            if (!key || !voiceOn || preloadedClips.has(key)) return;
+            preloadedClips.add(key);
+            fetch(clipUrl(key)).then(r => r.ok ? r.arrayBuffer() : preloadedClips.delete(key)).catch(() => { preloadedClips.delete(key) });
+        }
+        function preloadIntro() {
+            const k = (LOOKS[PL.look] && LOOKS[PL.look].st === 'melayu') ? 'intro' : 'intro_jonathan';
+            preloadClip(k + '_1'); preloadClip(k + '_2');
+        }
+        function clearVoiceUnlock() {
+            if (voiceUnlockCleanup) { voiceUnlockCleanup(); voiceUnlockCleanup = null }
+        }
         function stopVoice() {
             voiceSeq++;
-            voiceAudio.onended = null; voiceAudio.onerror = null;
-            voiceAudio.pause(); voiceAudio.currentTime = 0;
+            clearVoiceUnlock();
+            voiceAudio.onplaying = null; voiceAudio.onended = null; voiceAudio.onerror = null;
+            voiceAudio.pause();
+            try { if (voiceAudio.readyState > 0) voiceAudio.currentTime = 0 } catch (_) { }
             if ('speechSynthesis' in window) speechSynthesis.cancel();
             bgm.volume = MV;
         }
@@ -5825,18 +5842,50 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
             u.onstart = () => { bgm.volume = .15 }; u.onend = u.onerror = () => { bgm.volume = MV };
             speechSynthesis.speak(u);
         }
-        function speak(t) {
-            stopVoice(); if (!voiceOn) return;
+        function speak(t, retry = 0) {
+            if (!retry) stopVoice();
+            if (!voiceOn) return;
             stopSyair(false);
             const seq = voiceSeq;
             const introKey = (LOOKS[PL.look] && LOOKS[PL.look].st === 'melayu') ? 'intro' : 'intro_jonathan';
-            const clipKey = (dE ? dE.id : introKey) + '_' + (dPage + 1);
-            voiceAudio.src = 'suara/' + clipKey + '.mp3';
-            bgm.volume = .15;
+            const baseKey = dE ? dE.id : introKey;
+            const clipKey = baseKey + '_' + (dPage + 1);
+            /* Preload 1–2 kalimat berikutnya agar tombol Lanjut bebas jeda */
+            if (dPage + 1 < dLines.length) preloadClip(baseKey + '_' + (dPage + 2));
+            if (dPage + 2 < dLines.length) preloadClip(baseKey + '_' + (dPage + 3));
+            const url = clipUrl(clipKey);
+            if (!voiceAudio.src || !voiceAudio.src.endsWith(url) || retry) {
+                voiceAudio.src = url;
+            } else {
+                try { voiceAudio.currentTime = 0 } catch (_) { }
+            }
+            voiceAudio.onplaying = () => { if (seq === voiceSeq) bgm.volume = .15 };
             voiceAudio.onended = () => { if (seq === voiceSeq) bgm.volume = MV };
-            voiceAudio.onerror = () => { if (seq === voiceSeq) { bgm.volume = MV; speakFallback(t) } };
+            voiceAudio.onerror = () => {
+                if (seq !== voiceSeq) return;
+                if (retry < 1) { setTimeout(() => { if (seq === voiceSeq && voiceOn && dlgOpen) speak(t, 1) }, 220); return }
+                bgm.volume = MV;
+                speakFallback(t);
+            };
             const p = voiceAudio.play();
-            if (p && p.catch) p.catch(() => { if (seq === voiceSeq) { bgm.volume = MV; speakFallback(t) } });
+            if (p && p.catch) p.catch(err => {
+                if (seq !== voiceSeq) return;
+                if (err && err.name === 'AbortError') return;
+                if (err && err.name === 'NotAllowedError') {
+                    bgm.volume = MV;
+                    const unlock = () => {
+                        clearVoiceUnlock();
+                        if (seq === voiceSeq && voiceOn && dlgOpen) voiceAudio.play().catch(() => { });
+                    };
+                    addEventListener('pointerdown', unlock, { once: true });
+                    addEventListener('keydown', unlock, { once: true });
+                    voiceUnlockCleanup = () => { removeEventListener('pointerdown', unlock); removeEventListener('keydown', unlock) };
+                    return;
+                }
+                if (retry < 1) { setTimeout(() => { if (seq === voiceSeq && voiceOn && dlgOpen) speak(t, 1) }, 220); return }
+                bgm.volume = MV;
+                speakFallback(t);
+            });
         }
         function typeLine() {
             const last = dPage == dLines.length - 1; const t = dLines[dPage]; let i = 0; clearInterval(dTimer); $('dtext').textContent = '';
@@ -5933,8 +5982,15 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         [-10.8, -3.6, 3.6, 10.8].forEach(x => CRECT.push([x - .4, x + .4, -13.3, -10.7])); CRECT.push([-15.8, -13, -6.4, -5.6], [13, 15.8, -6.4, -5.6]);
         CRECT.forEach(r => { r[0] = MX(r[0]); r[1] = MX(r[1]); r[2] = MZ(r[2]); r[3] = MZ(r[3]) });
         const camOk = (x, z) => !inB(x, z) || (me.y > RH + 2 ? (x > MX(-17.8) && x < MX(17.8) && z > MZ(-17.8) && z < MZ(5.8)) : CRECT.some(r => x > r[0] && x < r[1] && z > r[2] && z < r[3]));
+        let lastDlgFrame = 0, lastNearId = null;
         (function loop() {
             requestAnimationFrame(loop); const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime; if (document.getElementById('pawan-game')?.open || document.getElementById('batik-game')?.open || document.getElementById('aleale-game')?.open || document.getElementById('gamelan-game')?.open) return; let moving = false;
+            if (started && open && spd === 0) {
+                const now = performance.now();
+                const minGap = dlgOpen ? 85 : 160;
+                if (now - lastDlgFrame < minGap) return;
+                lastDlgFrame = now;
+            }
             if (!started) {
                 const an = Math.sin(t * .12) * .8;
                 cam.position.set(Math.sin(an) * 50, 12 + Math.sin(t * .2) * 2, -4 + Math.cos(an) * 50);
@@ -5965,17 +6021,22 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
             let cy = dy + 1.3 + Math.sin(pitch) * D * ks; if (inB(cx, cz)) cy = Math.min(cy, dy + 3.5);
             cam.position.set(cx, cy, cz); cam.lookAt(me.x, dy + 1.3, me.z);
             near = null; let best = 2.8; if (started) ALL.forEach(e => { if (e.when ? !e.when() : !isInside) return; const d = Math.hypot(me.x - e.x, me.z - e.z); if (d < Math.min(best, e.maxD || best) && Math.abs(me.y - e.y) < (e.tol || 2.5)) { best = d; near = e } });
+            if (near && near.id && !near.act && near.id !== lastNearId) { lastNearId = near.id; preloadClip(near.id + '_1') } else if (!near) lastNearId = null;
             const pb = $('prompt'); pb.style.display = near && !open ? 'block' : 'none'; if (near) pb.textContent = (near.act ? '' : 'Bicara dengan pemandu: ') + near.title;
             if (isInside) {
-                EXHIBITS.forEach(e => {
-                    if (!e.still) e.mesh.rotation.y = t * .6; if (e.mesh.userData.anim) e.mesh.userData.anim(t); const tx = near === e ? me.x : e.x, tz = near === e ? me.z : e.z, tg = Math.atan2(tx - e.gx, tz - e.gz), d = ((tg - e.gf + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
-                    e.gf += d * Math.min(1, 6 * dt); e.gd.g.rotation.y = e.gf; anim(e.gd, t + e.gx, 0, 0, dlgOpen && dE === e ? 2 : (near === e && started && !dlgOpen ? 1 : 0), dt); e.bub.visible = !(dlgOpen && dE === e); e.bub.position.y = 2.3 + Math.sin(t * 3 + e.gx) * .06
-                }); tugu.rotation.y = t * .2;
-                INT_FX.forEach(f => f(t));
-            } else {
+                if (dlgOpen) {
+                    if (dE && dE.gd) { anim(dE.gd, t + dE.gx, 0, 0, 2, dt); if (dE.bub) dE.bub.visible = false }
+                } else {
+                    EXHIBITS.forEach(e => {
+                        if (!e.still) e.mesh.rotation.y = t * .6; if (e.mesh.userData.anim) e.mesh.userData.anim(t); const tx = near === e ? me.x : e.x, tz = near === e ? me.z : e.z, tg = Math.atan2(tx - e.gx, tz - e.gz), d = ((tg - e.gf + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+                        e.gf += d * Math.min(1, 6 * dt); e.gd.g.rotation.y = e.gf; anim(e.gd, t + e.gx, 0, 0, near === e && started ? 1 : 0, dt); e.bub.visible = true; e.bub.position.y = 2.3 + Math.sin(t * 3 + e.gx) * .06
+                    }); tugu.rotation.y = t * .2;
+                    INT_FX.forEach(f => f(t));
+                }
+            } else if (!dlgOpen) {
                 WIND.forEach(f => f(t));
             }
-            MOTE_FX.forEach(f => f(t));
+            if (!dlgOpen) MOTE_FX.forEach(f => f(t));
             $('room').textContent = rn();
             renderer.render(scene, cam)
         })();
@@ -6092,7 +6153,7 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
 
         /* menu, pengaturan, loading */
         let inGame = false, pauseMenu = false;
-        function showLayer(id) { ['menu', 'start', 'about', 'how', 'set'].forEach(k => $(k).classList.toggle('on', k == id)) }
+        function showLayer(id) { ['menu', 'start', 'about', 'how', 'set'].forEach(k => $(k).classList.toggle('on', k == id)); if (id === 'start') preloadIntro() }
         function updSet() { $('sMusic').textContent = musicOn ? 'Nyala' : 'Mati'; $('sVoice').textContent = voiceOn ? 'Nyala' : 'Mati'; $('sShadow').textContent = shadowsOn ? 'Nyala' : 'Mati'; $('sVol').value = MV }
         function saveSet() { try { localStorage.setItem('ketapang-set', JSON.stringify({ mv: MV, music: musicOn, voice: voiceOn, shadow: shadowsOn })) } catch (_) { } }
         updSet();
