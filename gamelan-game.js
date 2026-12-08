@@ -100,6 +100,10 @@
         <b>Begamal:</b> Ketuk alat musik di depanmu atau tekan tombol <b>1–5</b> untuk mulai memukul.
       </div>
 
+      <div class="gm-dock" id="gm-dock" aria-label="Tombol cepat alat musik">
+        ${INSTRUMENTS.map(it => `<button class="gm-dock-btn" data-id="${it.id}" aria-label="Pukul ${it.full}"><span class="dk">${it.key}</span><span class="dn">${it.name}</span></button>`).join('')}
+      </div>
+
       <button class="gm-corner-btn" id="gm-info-btn" aria-expanded="false">ℹ Catatan Budaya</button>
       <div class="gm-info-pop" id="gm-info-pop">
         <strong>Kenali, Hormati, Lestarikan</strong>
@@ -114,6 +118,7 @@
   const canvas = q('.gm-canvas');
   const tags = qa('.gm-tag');
   const rows = qa('.gm-row');
+  const dockBtns = qa('.gm-dock-btn');
   const targetPill = q('#gm-target-pill');
 
   let active = false, sound = true, mode = 'free', patIdx = 0, patStep = 0;
@@ -209,7 +214,7 @@
   }
 
   /* ===== 3D First-Person POV Scene (Three.js Stylized Faceted Workbench) ===== */
-  let renderer, scene, camera, rafId = null, lastTs = 0, elapsed = 0;
+  let renderer, scene, camera, rafId = null, lastTs = 0, elapsed = 0, camScale = 1;
   let instMeshes = [], hitTargets = [], ripples = [], sparks = [], hands = null, targetHalo = null;
   let camKick = 0, hoverId = -1, pointerNDC = null, raycaster = null;
   const projV = new THREE.Vector3();
@@ -546,9 +551,20 @@
     if (!renderer || !camera) return;
     const rect = canvas.getBoundingClientRect();
     const w = Math.max(1, Math.round(rect.width)), h = Math.max(1, Math.round(rect.height));
-    renderer.setSize(w, h, false);
-    camera.aspect = w / h;
+    const aspect = w / h;
+    const fov = aspect < 1.15 ? THREE.MathUtils.clamp(45 + (1.15 - aspect) * 14, 45, 54) : 45;
+    const tanHalfH = Math.tan(THREE.MathUtils.degToRad(fov * 0.5)) * aspect;
+    camScale = aspect < 1.15 ? THREE.MathUtils.clamp(2.38 / (5.18 * tanHalfH), 1, 2.15) : 1;
+    camera.fov = fov;
+    camera.aspect = aspect;
     camera.updateProjectionMatrix();
+    if (scene && scene.fog) {
+      scene.fog.near = 9.5 * camScale;
+      scene.fog.far = 19 * camScale;
+    }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, aspect < 1 ? 1.75 : 2));
+    renderer.setSize(w, h, false);
+    updateProjectedLabels();
   }
 
   /* ===== Gameplay Logic & Hand Strike Orchestration ===== */
@@ -575,6 +591,7 @@
 
       tags.forEach((t, i) => t.classList.toggle('is-target', i === targetId));
       rows.forEach((r, i) => r.classList.toggle('is-target', i === targetId));
+      dockBtns.forEach((b, i) => b.classList.toggle('is-target', i === targetId));
       if (targetHalo) {
         const p = INSTRUMENTS[targetId].pos;
         targetHalo.position.set(p[0], 0.06, p[2]);
@@ -585,6 +602,7 @@
       q('#gm-meta').innerHTML = `<b>Mode:</b> Bermain Bebas<br>Ketuk langsung alat musik atau tekan tombol <b>1–5</b> untuk memukul dengan tabuh.`;
       tags.forEach(t => t.classList.remove('is-target'));
       rows.forEach(r => r.classList.remove('is-target'));
+      dockBtns.forEach(b => b.classList.remove('is-target'));
       if (targetHalo) targetHalo.visible = false;
       targetPill.style.display = 'none';
     }
@@ -632,9 +650,11 @@
     clearTimeout(hitTimers.get(id));
     tags[id].classList.add('is-hit');
     rows[id].classList.add('is-hit');
+    dockBtns[id].classList.add('is-hit');
     hitTimers.set(id, setTimeout(() => {
       tags[id].classList.remove('is-hit');
       rows[id].classList.remove('is-hit');
+      dockBtns[id].classList.remove('is-hit');
     }, 200));
 
     /* Audio */
@@ -764,10 +784,14 @@
   function updateProjectedLabels() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
+    const mobile = w <= 940 || h <= 560;
+    const minY = mobile ? 58 : 34;
+    const maxY = h - (mobile ? (w <= 640 ? 156 : 78) : 64);
     INSTRUMENTS.forEach((it, i) => {
       projV.set(it.label[0], it.label[1], it.label[2]).project(camera);
-      const sx = (projV.x * 0.5 + 0.5) * w;
-      const sy = (-projV.y * 0.5 + 0.5) * h;
+      const halfW = Math.min(64, Math.max(36, (tags[i].offsetWidth || 88) * 0.5));
+      const sx = THREE.MathUtils.clamp((projV.x * 0.5 + 0.5) * w, halfW + 6, Math.max(halfW + 6, w - halfW - 6));
+      const sy = THREE.MathUtils.clamp((-projV.y * 0.5 + 0.5) * h, minY, Math.max(minY, maxY));
       tags[i].style.left = sx + 'px';
       tags[i].style.top = sy + 'px';
     });
@@ -776,8 +800,10 @@
       const targetId = PATTERNS[patIdx].seq[patStep];
       const it = INSTRUMENTS[targetId];
       projV.set(it.label[0], it.label[1] + 0.22, it.label[2]).project(camera);
-      targetPill.style.left = ((projV.x * 0.5 + 0.5) * w) + 'px';
-      targetPill.style.top = ((-projV.y * 0.5 + 0.5) * h - 18) + 'px';
+      const sx = THREE.MathUtils.clamp((projV.x * 0.5 + 0.5) * w, 68, Math.max(68, w - 68));
+      const sy = THREE.MathUtils.clamp((-projV.y * 0.5 + 0.5) * h - 18, minY - 10, Math.max(minY, maxY));
+      targetPill.style.left = sx + 'px';
+      targetPill.style.top = sy + 'px';
     }
   }
 
@@ -792,8 +818,11 @@
     camKick = Math.max(0, camKick - dt * 0.55);
     const swayX = reducedMotion ? 0 : Math.sin(elapsed * 0.65) * 0.04;
     const swayY = reducedMotion ? 0 : Math.cos(elapsed * 0.9) * 0.025;
-    camera.position.set(swayX, 4.15 + swayY - camKick * 0.45, 3.22 + camKick * 0.25);
-    camera.lookAt(0, 0.24, -0.18);
+    const tgtY = 0.24, tgtZ = -0.18;
+    const baseCamY = tgtY + (4.15 - tgtY) * camScale;
+    const baseCamZ = tgtZ + (3.22 - tgtZ) * camScale;
+    camera.position.set(swayX, baseCamY + swayY - camKick * 0.45, baseCamZ + camKick * 0.25);
+    camera.lookAt(0, tgtY, tgtZ);
 
     /* Update instrument vibrations / gong swing */
     instMeshes.forEach(m => {
@@ -899,6 +928,12 @@
     r.addEventListener('click', () => strike(id));
   });
 
+  dockBtns.forEach(b => {
+    const id = Number(b.dataset.id);
+    b.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button !== 0) return; e.preventDefault(); strike(id); });
+    b.addEventListener('click', e => { if (e.detail === 0) strike(id); });
+  });
+
   qa('.gm-mode-btn').forEach(btn => {
     btn.onclick = () => {
       stopDemo();
@@ -967,6 +1002,7 @@
   );
 
   window.addEventListener('resize', () => { if (active) resize3D(); });
+  window.addEventListener('orientationchange', () => { if (active) setTimeout(() => { if (active) resize3D(); }, 180); });
 
   dialog.addEventListener('close', () => {
     active = false;
@@ -999,6 +1035,7 @@
     dialog.showModal();
     buildPOVScene();
     resize3D();
+    requestAnimationFrame(() => { if (active) resize3D(); });
     updateHUD();
     setSubtitle(sound
       ? '<b>Begamal:</b> Ketuk alat musik di depanmu atau tekan tombol <b>1–5</b> untuk memukul dengan tabuh.'
