@@ -93,7 +93,7 @@
           <button class="gm-pill" id="gm-sound" aria-pressed="true">🔊 Suara</button>
           <button class="gm-pill close" id="gm-close" aria-label="Kembali ke koleksi">✕ Tutup</button>
         </div>
-        <label class="gm-vol-box" for="gm-volume">Vol <input id="gm-volume" type="range" min="0" max="100" value="78"></label>
+        <label class="gm-vol-box" for="gm-volume">Vol <input id="gm-volume" type="range" min="0" max="100" value="92"></label>
       </aside>
 
       <div class="gm-subtitle" id="gm-subtitle" role="status" aria-live="polite">
@@ -140,8 +140,19 @@
       if (!audio) {
         audio = new AC();
         master = audio.createGain();
-        master.gain.value = Number(q('#gm-volume').value) / 100;
-        master.connect(audio.destination);
+        master.gain.value = (Number(q('#gm-volume').value) / 100) * 1.45;
+        if (audio.createDynamicsCompressor) {
+          const comp = audio.createDynamicsCompressor();
+          comp.threshold.value = -10;
+          comp.knee.value = 12;
+          comp.ratio.value = 6;
+          comp.attack.value = 0.003;
+          comp.release.value = 0.18;
+          master.connect(comp);
+          comp.connect(audio.destination);
+        } else {
+          master.connect(audio.destination);
+        }
       }
       if (audio.state === 'suspended') await audio.resume();
       return audio.state === 'running';
@@ -180,23 +191,23 @@
       osc.frequency.setValueAtTime(195, t);
       osc.frequency.exponentialRampToValueAtTime(58, t + 0.19);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.42, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.72, t + 0.006);
       g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34);
       osc.connect(g); g.connect(master); voices.add(osc);
       osc.onended = () => { voices.delete(osc); osc.disconnect(); g.disconnect(); };
       osc.start(t); osc.stop(t + 0.36);
-      playNoiseBurst(t, 0.075, 1150, 0.26);
+      playNoiseBurst(t, 0.075, 1150, 0.42);
       return;
     }
 
     /* Metallic bronze instruments with realistic beating (ombak) partials */
     const specs = {
-      0: { dur: 2.35, parts: [[98, 1.0], [100.5, 0.55], [147.2, 0.42], [216, 0.22], [312, 0.11]], slap: 320, slapLvl: 0.14 },
-      1: { dur: 1.35, parts: [[196, 1.0], [198.2, 0.42], [294.5, 0.36], [442, 0.18], [610, 0.08]], slap: 650, slapLvl: 0.10 },
+      0: { dur: 2.35, parts: [[98, 1.0], [100.5, 0.6], [147.2, 0.55], [216, 0.36], [312, 0.22]], slap: 320, slapLvl: 0.30 },
+      1: { dur: 1.35, parts: [[196, 1.0], [198.2, 0.48], [294.5, 0.44], [442, 0.25], [610, 0.12]], slap: 650, slapLvl: 0.22 },
       2: altSide
-        ? { dur: 0.98, parts: [[392, 1.0], [394.4, 0.38], [588, 0.30], [848, 0.14]], slap: 1200, slapLvl: 0.09 }
-        : { dur: 1.05, parts: [[329.6, 1.0], [331.8, 0.38], [495, 0.32], [728, 0.15]], slap: 1050, slapLvl: 0.09 },
-      3: { dur: 0.92, parts: [[493.9, 1.0], [496.5, 0.35], [742, 0.28], [1085, 0.14]], slap: 1450, slapLvl: 0.09 }
+        ? { dur: 0.98, parts: [[392, 1.0], [394.4, 0.42], [588, 0.36], [848, 0.18]], slap: 1200, slapLvl: 0.20 }
+        : { dur: 1.05, parts: [[329.6, 1.0], [331.8, 0.42], [495, 0.38], [728, 0.19]], slap: 1050, slapLvl: 0.20 },
+      3: { dur: 0.92, parts: [[493.9, 1.0], [496.5, 0.4], [742, 0.34], [1085, 0.18]], slap: 1450, slapLvl: 0.20 }
     }[id];
 
     specs.parts.forEach(([freq, lvl]) => {
@@ -204,7 +215,7 @@
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freq, t);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.16 * lvl, t + 0.007);
+      g.gain.exponentialRampToValueAtTime(0.38 * lvl, t + 0.007);
       g.gain.exponentialRampToValueAtTime(0.0001, t + specs.dur);
       osc.connect(g); g.connect(master); voices.add(osc);
       osc.onended = () => { voices.delete(osc); osc.disconnect(); g.disconnect(); };
@@ -964,7 +975,7 @@
 
   q('#gm-demo-btn').onclick = runDemo;
   q('#gm-volume').addEventListener('input', () => {
-    if (master) master.gain.value = Number(q('#gm-volume').value) / 100;
+    if (master) master.gain.value = (Number(q('#gm-volume').value) / 100) * 1.45;
   });
 
   q('#gm-sound').onclick = () => {
