@@ -1064,11 +1064,13 @@
         /* ===== akhir isi ===== */
 
         const $ = id => document.getElementById(id); const PHOTO_HITS = [], PHOTO_SPOTS = [];
+        let perfTier = 0;
+        const Q_PR = [Math.min(devicePixelRatio || 1, 2), Math.min(devicePixelRatio || 1, 1), Math.min(devicePixelRatio || 1, .85)];
         const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true });
-        renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+        renderer.setPixelRatio(Q_PR[0]);
         const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8fcfdc); scene.fog = new THREE.Fog(0x8fcfdc, 38, 135);
         const cam = new THREE.PerspectiveCamera(70, 1, .1, 400); cam.rotation.order = 'YXZ'; cam.position.set(0, 1.6, 4);
-        function resize() { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix() }
+        function resize() { renderer.setPixelRatio(Q_PR[perfTier] || 1); renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix() }
         addEventListener('resize', resize); resize();
 
         const RH = 1.2, K = 1.4, Z0 = 8.05, MX = x => x * K, MZ = z => Z0 + K * (z - Z0), BG = new THREE.Group(); BG.scale.set(K, 1, K); BG.position.set(0, RH, Z0 * (1 - K)); scene.add(BG); let TG = BG;
@@ -5737,7 +5739,7 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         let seen = new Set(); try { seen = new Set(JSON.parse(localStorage.getItem('ketapang-seen') || '[]')) } catch (_) { }
         function hud() { $('cnt').textContent = seen.size + '/' + EXHIBITS.length } hud();
         let near = null;
-        function interact() { if (started && !open && near) { if (near.act) near.act(); else talk(near) } }
+        function interact() { if (started && !open && near) { if (musicOn && !syairPlaying && !document.hidden && bgm.paused) playMusic(); if (near.act) near.act(); else talk(near) } }
         function show(e) {
             $('cpawan').style.display = ['u3', 'l3'].includes(e.id) ? 'inline-block' : 'none'; $('cpawan').onclick = () => openPawanGame(e.id); $('caleale').style.display = ['l1', 'l2', 'l3', 'l4'].includes(e.id) ? 'inline-block' : 'none'; $('caleale').onclick = () => openAlealeGame(); $('cgamelan').style.display = e.id === 'd8' ? 'inline-block' : 'none'; $('csyair').style.display = e.id === 'd2' ? 'inline-block' : 'none'; updSyairBtn(syairPlaying); $('cplay').style.display = e.id === 'd6' ? 'inline-block' : 'none'; open = true; $('ctag').textContent = e.room; $('ctitle').textContent = e.title; $('ctext').textContent = e.text;
             $('cimg').innerHTML = e.img ? '<img class="zoomable" alt="" src="' + e.img + '"><div class="zhint">Ketuk foto untuk memperbesar</div>' : e.illustration ? '<div class="ph">' + e.collection + '<br><small>Miniatur simbolis dipajang di atas meja koleksi. Dekati pemandu untuk mendengar cerita.</small></div>' : '<div class="ph">Foto belum ditambahkan</div>';
@@ -5769,13 +5771,28 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
 
         /* musik latar (file lokal) */
         const SET = (() => { try { return JSON.parse(localStorage.getItem('ketapang-set') || '{}') } catch (_) { return {} } })();
-        let MV = typeof SET.mv == 'number' ? SET.mv : .5; const bgm = new Audio('musik/melayu.mp3'); bgm.loop = true; bgm.volume = MV; let musicOn = SET.music !== false;
+        const VO_BGM_MAX = .07;
+        let MV = typeof SET.mv == 'number' ? SET.mv : .5; const bgm = new Audio('musik/melayu.mp3'); bgm.loop = true; bgm.volume = MV; let musicOn = SET.music !== false, bgmRetry = 0;
+        function bgmTargetVol() { return (dlgOpen && voiceOn) ? Math.min(MV, VO_BGM_MAX) : MV }
         function mlabel() { $('mbtn').textContent = musicOn ? '♪ Musik: nyala' : '♪ Musik: mati' }
-        function noFile() { musicOn = false; $('mbtn').textContent = '♪ File musik tidak ditemukan' }
-        function playMusic() { if (!musicOn || syairPlaying || (dlgOpen && voiceOn)) return; bgm.volume = MV; const r = bgm.play(); if (r && r.catch) r.catch(e => { if (e && e.name === 'NotAllowedError') { const f = () => { removeEventListener('pointerdown', f); playMusic() }; addEventListener('pointerdown', f) } else noFile() }) }
+        function noFile() {
+            if (bgmRetry < 2) { bgmRetry++; setTimeout(() => { if (!musicOn) return; try { bgm.load() } catch (_) { } playMusic() }, 400 * bgmRetry); return }
+            musicOn = false; $('mbtn').textContent = '♪ File musik tidak ditemukan';
+        }
+        function playMusic() {
+            if (!musicOn || syairPlaying) return;
+            bgm.volume = bgmTargetVol();
+            if (!bgm.paused) return;
+            const r = bgm.play();
+            if (r && r.then) r.then(() => { bgmRetry = 0 }).catch(e => {
+                if (e && e.name === 'NotAllowedError') { const f = () => { removeEventListener('pointerdown', f); playMusic() }; addEventListener('pointerdown', f) }
+                else if (!e || e.name !== 'AbortError') noFile();
+            });
+        }
+        bgm.addEventListener('playing', () => { bgmRetry = 0 });
         bgm.addEventListener('error', noFile);
         mlabel();
-        $('mbtn').onclick = () => { musicOn = !musicOn; mlabel(); musicOn ? playMusic() : bgm.pause(); saveSet(); updSet() };
+        $('mbtn').onclick = () => { musicOn = !musicOn; mlabel(); if (musicOn) { bgmRetry = 0; playMusic() } else bgm.pause(); saveSet(); updSet() };
         document.addEventListener('visibilitychange', () => { if (document.hidden) { bgm.pause(); stopSyair(false) } else if (started) playMusic() });
         /* audio contoh Syair Gulung (musik/syair.mp3) */
         const syairAudio = new Audio('musik/syair.mp3'); syairAudio.preload = 'none';
@@ -5810,9 +5827,9 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
             const f = vs.find(v => /gadis|damayanti|google.*indonesia|female|perempuan|wanita/i.test(v.name)); VOICE = f || vs.find(v => !/andika|\bmale\b/i.test(v.name)) || vs[0] || null; FEM = !!f
         }
         if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice }
-        const voiceAudio = new Audio();
+        let voiceAudio = new Audio();
         voiceAudio.preload = 'auto';
-        let voiceSeq = 0, voiceUnlockCleanup = null;
+        let voiceSeq = 0, voiceUnlockCleanup = null, voiceWatchdog = null;
         const voInflight = new Map(), voBlobCache = new Map();
         function clipUrl(key) { return 'suara/' + key + '.mp3' }
         function setBlobLRU(key, blobUrl) {
@@ -5840,64 +5857,111 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         function clearVoiceUnlock() {
             if (voiceUnlockCleanup) { voiceUnlockCleanup(); voiceUnlockCleanup = null }
         }
+        function clearVoiceWatchdog() {
+            if (voiceWatchdog) { clearTimeout(voiceWatchdog); voiceWatchdog = null }
+        }
+        function recreateVoiceAudio() {
+            try {
+                voiceAudio.onplaying = null; voiceAudio.onended = null; voiceAudio.onerror = null;
+                voiceAudio.pause();
+                voiceAudio.removeAttribute('src');
+                voiceAudio.load();
+            } catch (_) { }
+            voiceAudio = new Audio();
+            voiceAudio.preload = 'auto';
+            return voiceAudio;
+        }
         function stopVoice() {
             voiceSeq++;
             clearVoiceUnlock();
+            clearVoiceWatchdog();
             voiceAudio.onplaying = null; voiceAudio.onended = null; voiceAudio.onerror = null;
             voiceAudio.pause();
             if ('speechSynthesis' in window) speechSynthesis.cancel();
-            bgm.volume = MV;
+            bgm.volume = bgmTargetVol();
         }
         function speakFallback(t) {
             if (!('speechSynthesis' in window) || !voiceOn) return;
             const u = new SpeechSynthesisUtterance(t); u.lang = 'id-ID'; u.rate = .95;
             if (!VOICE) pickVoice(); if (VOICE) u.voice = VOICE; u.pitch = FEM ? 1 : 1.2;
-            bgm.pause();
+            bgm.volume = bgmTargetVol();
             speechSynthesis.speak(u);
         }
         function speak(t, retry = 0) {
             if (!retry) stopVoice();
             if (!voiceOn) return;
             stopSyair(false);
-            /* Jeda backsound saat narator berbicara agar tidak bentrok / kalah nyaring di perangkat mobile & rendah */
-            bgm.pause();
+            clearVoiceWatchdog();
+            /* Turunkan backsound ke ~7% saat voice-over berbicara agar suara narator tetap jelas */
+            bgm.volume = bgmTargetVol();
             const seq = voiceSeq;
             const introKey = (LOOKS[PL.look] && LOOKS[PL.look].st === 'melayu') ? 'intro' : 'intro_jonathan';
             const baseKey = dE ? dE.id : introKey;
             const clipKey = baseKey + '_' + (dPage + 1);
             const nextKey = dPage + 1 < dLines.length ? baseKey + '_' + (dPage + 2) : null;
-            const cachedUrl = voBlobCache.get(clipKey);
+            if (retry > 0 || voiceAudio.error) recreateVoiceAudio();
+            const va = voiceAudio;
+            let cachedUrl = retry ? null : voBlobCache.get(clipKey);
             if (cachedUrl) setBlobLRU(clipKey, cachedUrl);
-            const targetSrc = cachedUrl || clipUrl(clipKey);
-            if (!voiceAudio.src || (cachedUrl ? voiceAudio.src !== cachedUrl : !voiceAudio.src.endsWith(targetSrc)) || retry) {
-                voiceAudio.src = targetSrc;
-            } else {
-                try { voiceAudio.currentTime = 0 } catch (_) { }
+            else if (retry && voBlobCache.has(clipKey)) {
+                try { URL.revokeObjectURL(voBlobCache.get(clipKey)) } catch (_) { }
+                voBlobCache.delete(clipKey);
             }
-            voiceAudio.onplaying = () => {
-                if (seq === voiceSeq && nextKey) preloadClip(nextKey);
-            };
-            voiceAudio.onerror = () => {
-                if (seq !== voiceSeq) return;
+            const targetSrc = cachedUrl || clipUrl(clipKey);
+            if (!va.src || (cachedUrl ? va.src !== cachedUrl : !va.src.endsWith(targetSrc)) || retry) {
+                va.src = targetSrc;
+            } else {
+                try { va.currentTime = 0 } catch (_) { }
+            }
+            let hasStarted = false;
+            const scheduleRetryOrFallback = () => {
+                clearVoiceWatchdog();
+                if (seq !== voiceSeq || !voiceOn || !dlgOpen) return;
                 if (retry < 1) { setTimeout(() => { if (seq === voiceSeq && voiceOn && dlgOpen) speak(t, 1) }, 220); return }
                 speakFallback(t);
             };
-            const p = voiceAudio.play();
+            va.onplaying = () => {
+                hasStarted = true;
+                clearVoiceWatchdog();
+                if (seq === voiceSeq && nextKey) preloadClip(nextKey);
+                if (started && musicOn && !syairPlaying && !document.hidden) playMusic();
+            };
+            va.onerror = () => {
+                if (seq !== voiceSeq) return;
+                scheduleRetryOrFallback();
+            };
+            const armWatchdog = ms => {
+                clearVoiceWatchdog();
+                voiceWatchdog = setTimeout(() => {
+                    if (seq !== voiceSeq || hasStarted || !voiceOn || !dlgOpen) return;
+                    if (!va.paused && va.currentTime > 0) return;
+                    if (retry === 0 && va.networkState === 2 && va.readyState < 2 && ms < 3500) {
+                        armWatchdog(2500);
+                        return;
+                    }
+                    scheduleRetryOrFallback();
+                }, ms);
+            };
+            armWatchdog(2200);
+            const p = va.play();
             if (p && p.catch) p.catch(err => {
                 if (seq !== voiceSeq) return;
                 if (err && err.name === 'AbortError') return;
                 if (err && err.name === 'NotAllowedError') {
+                    clearVoiceWatchdog();
                     const unlock = () => {
                         clearVoiceUnlock();
-                        if (seq === voiceSeq && voiceOn && dlgOpen) voiceAudio.play().catch(() => { });
+                        if (seq === voiceSeq && voiceOn && dlgOpen) {
+                            const rp = va.play();
+                            if (rp && rp.catch) rp.catch(() => scheduleRetryOrFallback());
+                        }
                     };
                     addEventListener('pointerdown', unlock, { once: true });
                     addEventListener('keydown', unlock, { once: true });
                     voiceUnlockCleanup = () => { removeEventListener('pointerdown', unlock); removeEventListener('keydown', unlock) };
                     return;
                 }
-                if (retry < 1) { setTimeout(() => { if (seq === voiceSeq && voiceOn && dlgOpen) speak(t, 1) }, 220); return }
-                speakFallback(t);
+                scheduleRetryOrFallback();
             });
         }
         function typeLine() {
@@ -5917,10 +5981,10 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
             seen.add(e.id); hud(); try { localStorage.setItem('ketapang-seen', JSON.stringify([...seen])) } catch (_) { } say(gn, L, e)
         }
         function dlgNext() { const t = dLines[dPage]; if ($('dtext').textContent.length < t.length) { clearInterval(dTimer); $('dtext').textContent = t; return } if (dPage < dLines.length - 1) { dPage++; typeLine() } else closeDlg() }
-        function closeDlg() { if (!dlgOpen) return; clearInterval(dTimer); stopVoice(); stopSyair(false); dlgOpen = false; open = false; document.body.classList.remove('dlgon'); $('dlg').style.display = 'none'; if (started && !document.hidden) playMusic() }
+        function closeDlg() { if (!dlgOpen) return; clearInterval(dTimer); dlgOpen = false; stopVoice(); stopSyair(false); open = false; document.body.classList.remove('dlgon'); $('dlg').style.display = 'none'; if (started && !document.hidden) playMusic() }
         $('dnext').onclick = dlgNext;
         $('dcard').onclick = () => { const e = dE; closeDlg(); show(e) };
-        $('dvoice').onclick = () => { voiceOn = !voiceOn; $('dvoice').textContent = voiceOn ? '🔊 Suara' : '🔇 Suara'; if (voiceOn && dlgOpen) speak(dLines[dPage]); else { stopVoice(); if (started && !document.hidden) playMusic() } saveSet(); updSet() };
+        $('dvoice').onclick = () => { voiceOn = !voiceOn; $('dvoice').textContent = voiceOn ? '🔊 Suara' : '🔇 Suara'; if (voiceOn && dlgOpen) speak(dLines[dPage]); else { stopVoice(); if (started && !document.hidden) playMusic() } bgm.volume = bgmTargetVol(); saveSet(); updSet() };
         $('dvoice').textContent = voiceOn ? '🔊 Suara' : '🔇 Suara';
         const clock = new THREE.Clock();
         // Mulai di luar gapura (z=28.4), menghadap museum ke arah -Z.
@@ -5995,14 +6059,36 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         [-10.8, -3.6, 3.6, 10.8].forEach(x => CRECT.push([x - .4, x + .4, -13.3, -10.7])); CRECT.push([-15.8, -13, -6.4, -5.6], [13, 15.8, -6.4, -5.6]);
         CRECT.forEach(r => { r[0] = MX(r[0]); r[1] = MX(r[1]); r[2] = MZ(r[2]); r[3] = MZ(r[3]) });
         const camOk = (x, z) => !inB(x, z) || (me.y > RH + 2 ? (x > MX(-17.8) && x < MX(17.8) && z > MZ(-17.8) && z < MZ(5.8)) : CRECT.some(r => x > r[0] && x < r[1] && z > r[2] && z < r[3]));
-        let lastDlgFrame = 0, lastNearId = null;
+        let lastDlgFrame = 0, lastNearId = null, qLast = 0, qFrames = 0, qMs = 0;
+        function applyQuality() {
+            resize();
+            if (typeof sun !== 'undefined' && sun) sun.castShadow = shadowsOn && perfTier < 2;
+        }
+        function trackQuality(active, now) {
+            if (!active) { qLast = 0; qFrames = 0; qMs = 0; return }
+            if (qLast > 0) {
+                const fms = now - qLast;
+                if (fms > 0 && fms <= 2000) {
+                    qFrames++; qMs += fms;
+                    if (qMs >= 3000) {
+                        const fps = qFrames * 1000 / qMs;
+                        qFrames = 0; qMs = 0;
+                        if (fps < 24 && perfTier < 2) { perfTier++; applyQuality() }
+                    }
+                } else { qFrames = 0; qMs = 0 }
+            }
+            qLast = now;
+        }
         (function loop() {
-            requestAnimationFrame(loop); const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime; if (document.getElementById('pawan-game')?.open || document.getElementById('batik-game')?.open || document.getElementById('aleale-game')?.open || document.getElementById('gamelan-game')?.open) return; let moving = false;
+            requestAnimationFrame(loop); const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime; if (document.getElementById('pawan-game')?.open || document.getElementById('batik-game')?.open || document.getElementById('aleale-game')?.open || document.getElementById('gamelan-game')?.open) { trackQuality(false, 0); return } let moving = false;
+            const now = performance.now();
             if (started && open && spd === 0) {
-                const now = performance.now();
+                trackQuality(false, 0);
                 const minGap = dlgOpen ? 85 : 160;
                 if (now - lastDlgFrame < minGap) return;
                 lastDlgFrame = now;
+            } else {
+                trackQuality(started && !open && !document.hidden, now);
             }
             if (!started) {
                 const an = Math.sin(t * .12) * .8;
@@ -6174,9 +6260,9 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         $('mHow').onclick = () => showLayer('how'); $('mAbout').onclick = () => showLayer('about'); $('mSet').onclick = () => { updSet(); showLayer('set') };
         document.querySelectorAll('.back').forEach(b => b.onclick = () => showLayer('menu'));
         $('pbtn').onclick = () => { if (open) return; open = true; pauseMenu = true; $('menu').classList.add('ingame'); $('mPlay').textContent = '▶ Lanjutkan'; showLayer('menu') };
-        $('sShadow').onclick = () => { shadowsOn = !shadowsOn; sun.castShadow = shadowsOn; saveSet(); updSet() };
+        $('sShadow').onclick = () => { shadowsOn = !shadowsOn; if (shadowsOn && perfTier >= 2) perfTier = 1; applyQuality(); saveSet(); updSet() };
         $('sMusic').onclick = () => $('mbtn').click(); $('sVoice').onclick = () => $('dvoice').click();
-        $('sVol').oninput = e => { MV = +e.target.value; bgm.volume = MV; saveSet() };
+        $('sVol').oninput = e => { MV = +e.target.value; bgm.volume = bgmTargetVol(); saveSet() };
         $('sClear').onclick = () => {
             if (!confirm('Hapus nama, asal, dan progres koleksi dari perangkat ini?')) return;
             try { localStorage.removeItem('ketapang-visitor'); localStorage.removeItem('ketapang-seen') } catch (_) { }
