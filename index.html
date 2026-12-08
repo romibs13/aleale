@@ -5718,7 +5718,7 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
 
         /* kontrol */
         let yaw = 0, pitch = .3, open = false, started = false; const keys = {}; let jx = 0, jy = 0;
-        addEventListener('keydown', e => { keys[e.code] = 1; if (lbOn() && e.code != 'Escape') return; if (e.code == 'KeyM' && started && !e.repeat && !(document.activeElement && document.activeElement.tagName == 'INPUT')) { if ($('map').classList.contains('on')) closeMap(); else if (!open) openMap(); return } if (e.code == 'KeyE' || e.code == 'Space' || e.code == 'Enter') { if (dlgOpen) dlgNext(); else if (e.code == 'KeyE') interact() } if (e.code == 'Escape') { if (lbOn()) { closeLB(); return } if ($('map').classList.contains('on')) { closeMap(); return } closeCard(); closeDlg() } });
+        addEventListener('keydown', e => { keys[e.code] = 1; if (lbOn() && e.code != 'Escape') return; if (e.code == 'KeyM' && started && !e.repeat && !(document.activeElement && document.activeElement.tagName == 'INPUT')) { if ($('map').classList.contains('on')) closeMap(); else if (!open) openMap(); return } if (e.code == 'KeyE' || e.code == 'Space' || e.code == 'Enter') { unlockVoice(); if (dlgOpen) dlgNext(); else if (e.code == 'KeyE') interact() } if (e.code == 'Escape') { if (lbOn()) { closeLB(); return } if ($('map').classList.contains('on')) { closeMap(); return } closeCard(); closeDlg() } });
         addEventListener('keyup', e => keys[e.code] = 0);
         let look = null; const cv = $('c');
         cv.addEventListener('pointerdown', e => { look = { id: e.pointerId, x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId) });
@@ -5745,7 +5745,7 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
             $('card').classList.add('on'); seen.add(e.id); hud(); try { localStorage.setItem('ketapang-seen', JSON.stringify([...seen])) } catch (_) { }
         }
         function closeCard() { stopSyair(true); open = false; $('card').classList.remove('on') }
-        $('cclose').onclick = closeCard; $('prompt').onclick = interact;
+        $('cclose').onclick = closeCard; $('prompt').onclick = () => { unlockVoice(); interact() };
         const PL = { nama: '', asal: '', look: 0 };
         const LOOKS = [{ n: 'Putra Dayak', st: 'dayak' }, { n: 'Putri Melayu', st: 'melayu' }];
         function selLook() { [...$('looks').children].forEach((b, i) => { b.setAttribute('aria-pressed', String(i == PL.look)); b.style.borderColor = i == PL.look ? '#e0a81f' : ''; b.style.background = i == PL.look ? 'rgba(224,168,31,.25)' : 'transparent' }) }
@@ -5760,8 +5760,10 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
             me.set(PLAYER_START.x, PLAYER_START.y, PLAYER_START.z); face = Math.PI; yaw = 0; pitch = .3; dy = PLAYER_START.y; phase = 0; spd = 0; ldx = 0; ldz = 0; ks = 1;
             hero.g.position.copy(me); hero.g.rotation.y = face;
             $('who').textContent = 'Halo, ' + n + ' (' + o + ')'; hero.g.add(nameSprite(n));
-            started = true; inGame = true; setZone(false); document.body.classList.add('ig'); $('pbtn').style.display = 'block'; $('start').classList.remove('on'); $('mbtn').style.display = 'block'; playMusic();
-            say('Pemandu Museum', ['Selamat datang di Museum Virtual Ketapang! Terima kasih sudah datang untuk mengenal sejarah dan budaya Ketapang.', 'Masuklah lewat pintu utama. Dekati para pemandu yang bertanda "!" untuk mendengar ceritanya. Selamat menjelajah!'], null)
+            unlockVoice();
+            started = true; inGame = true; setZone(false); document.body.classList.add('ig'); $('pbtn').style.display = 'block'; $('start').classList.remove('on'); $('mbtn').style.display = 'block';
+            say('Pemandu Museum', ['Selamat datang di Museum Virtual Ketapang! Terima kasih sudah datang untuk mengenal sejarah dan budaya Ketapang.', 'Masuklah lewat pintu utama. Dekati para pemandu yang bertanda "!" untuk mendengar ceritanya. Selamat menjelajah!'], null);
+            playMusic();
         }
         $('go').onclick = startGame;
         ['inNama', 'inAsal'].forEach(id => $(id).addEventListener('keydown', e => { if (e.key == 'Enter') { e.stopPropagation(); startGame() } }));
@@ -5771,7 +5773,7 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         let MV = typeof SET.mv == 'number' ? SET.mv : .5; const bgm = new Audio('musik/melayu.mp3'); bgm.loop = true; bgm.volume = MV; let musicOn = SET.music !== false;
         function mlabel() { $('mbtn').textContent = musicOn ? '♪ Musik: nyala' : '♪ Musik: mati' }
         function noFile() { musicOn = false; $('mbtn').textContent = '♪ File musik tidak ditemukan' }
-        function playMusic() { if (!musicOn || syairPlaying) return; const r = bgm.play(); if (r && r.catch) r.catch(e => { if (e && e.name === 'NotAllowedError') { const f = () => { removeEventListener('pointerdown', f); playMusic() }; addEventListener('pointerdown', f) } else noFile() }) }
+        function playMusic() { if (!musicOn || syairPlaying || (dlgOpen && voiceOn)) return; bgm.volume = MV; const r = bgm.play(); if (r && r.catch) r.catch(e => { if (e && e.name === 'NotAllowedError') { const f = () => { removeEventListener('pointerdown', f); playMusic() }; addEventListener('pointerdown', f) } else noFile() }) }
         bgm.addEventListener('error', noFile);
         mlabel();
         $('mbtn').onclick = () => { musicOn = !musicOn; mlabel(); musicOn ? playMusic() : bgm.pause(); saveSet(); updSet() };
@@ -5812,12 +5814,47 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         const voiceAudio = new Audio();
         voiceAudio.preload = 'auto';
         let voiceSeq = 0, voiceUnlockCleanup = null;
-        const preloadedClips = new Set();
+        let voCtx = null, voSource = null, voGain = null;
+        const voInflight = new Map(), voRawCache = new Map(), voDecodedCache = new Map();
         function clipUrl(key) { return 'suara/' + key + '.mp3' }
+        function getVoCtx() {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            if (!voCtx) {
+                voCtx = new AC();
+                voGain = voCtx.createGain();
+                voGain.gain.value = 1;
+                voGain.connect(voCtx.destination);
+            }
+            return voCtx;
+        }
+        function unlockVoice() {
+            const ctx = getVoCtx();
+            if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => { });
+        }
+        addEventListener('pointerdown', unlockVoice, { passive: true });
+        function setLRU(map, key, val, limit) {
+            if (map.has(key)) map.delete(key);
+            map.set(key, val);
+            while (map.size > limit) map.delete(map.keys().next().value);
+        }
+        function fetchClipBuffer(key) {
+            if (voRawCache.has(key)) {
+                const b = voRawCache.get(key);
+                setLRU(voRawCache, key, b, 16);
+                return Promise.resolve(b);
+            }
+            if (voInflight.has(key)) return voInflight.get(key);
+            const p = fetch(clipUrl(key))
+                .then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.arrayBuffer() })
+                .then(buf => { setLRU(voRawCache, key, buf, 16); voInflight.delete(key); return buf })
+                .catch(err => { voInflight.delete(key); throw err });
+            voInflight.set(key, p);
+            return p;
+        }
         function preloadClip(key) {
-            if (!key || !voiceOn || preloadedClips.has(key)) return;
-            preloadedClips.add(key);
-            fetch(clipUrl(key)).then(r => r.ok ? r.arrayBuffer() : preloadedClips.delete(key)).catch(() => { preloadedClips.delete(key) });
+            if (!key || !voiceOn) return;
+            fetchClipBuffer(key).catch(() => { });
         }
         function preloadIntro() {
             const k = (LOOKS[PL.look] && LOOKS[PL.look].st === 'melayu') ? 'intro' : 'intro_jonathan';
@@ -5829,6 +5866,12 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         function stopVoice() {
             voiceSeq++;
             clearVoiceUnlock();
+            if (voSource) {
+                voSource.onended = null;
+                try { voSource.stop() } catch (_) { }
+                try { voSource.disconnect() } catch (_) { }
+                voSource = null;
+            }
             voiceAudio.onplaying = null; voiceAudio.onended = null; voiceAudio.onerror = null;
             voiceAudio.pause();
             try { if (voiceAudio.readyState > 0) voiceAudio.currentTime = 0 } catch (_) { }
@@ -5839,32 +5882,16 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
             if (!('speechSynthesis' in window) || !voiceOn) return;
             const u = new SpeechSynthesisUtterance(t); u.lang = 'id-ID'; u.rate = .95;
             if (!VOICE) pickVoice(); if (VOICE) u.voice = VOICE; u.pitch = FEM ? 1 : 1.2;
-            u.onstart = () => { bgm.volume = .15 }; u.onend = u.onerror = () => { bgm.volume = MV };
+            bgm.pause();
             speechSynthesis.speak(u);
         }
-        function speak(t, retry = 0) {
-            if (!retry) stopVoice();
-            if (!voiceOn) return;
-            stopSyair(false);
-            const seq = voiceSeq;
-            const introKey = (LOOKS[PL.look] && LOOKS[PL.look].st === 'melayu') ? 'intro' : 'intro_jonathan';
-            const baseKey = dE ? dE.id : introKey;
-            const clipKey = baseKey + '_' + (dPage + 1);
-            /* Preload 1–2 kalimat berikutnya agar tombol Lanjut bebas jeda */
-            if (dPage + 1 < dLines.length) preloadClip(baseKey + '_' + (dPage + 2));
-            if (dPage + 2 < dLines.length) preloadClip(baseKey + '_' + (dPage + 3));
-            const url = clipUrl(clipKey);
-            if (!voiceAudio.src || !voiceAudio.src.endsWith(url) || retry) {
-                voiceAudio.src = url;
-            } else {
-                try { voiceAudio.currentTime = 0 } catch (_) { }
-            }
-            voiceAudio.onplaying = () => { if (seq === voiceSeq) bgm.volume = .15 };
-            voiceAudio.onended = () => { if (seq === voiceSeq) bgm.volume = MV };
+        function playVoiceElement(url, t, seq, retry = 0) {
+            if (seq !== voiceSeq || !voiceOn || !dlgOpen) return;
+            if (!voiceAudio.src || !voiceAudio.src.endsWith(url) || retry) voiceAudio.src = url;
+            else { try { voiceAudio.currentTime = 0 } catch (_) { } }
             voiceAudio.onerror = () => {
                 if (seq !== voiceSeq) return;
-                if (retry < 1) { setTimeout(() => { if (seq === voiceSeq && voiceOn && dlgOpen) speak(t, 1) }, 220); return }
-                bgm.volume = MV;
+                if (retry < 1) { setTimeout(() => playVoiceElement(url, t, seq, 1), 220); return }
                 speakFallback(t);
             };
             const p = voiceAudio.play();
@@ -5872,7 +5899,6 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
                 if (seq !== voiceSeq) return;
                 if (err && err.name === 'AbortError') return;
                 if (err && err.name === 'NotAllowedError') {
-                    bgm.volume = MV;
                     const unlock = () => {
                         clearVoiceUnlock();
                         if (seq === voiceSeq && voiceOn && dlgOpen) voiceAudio.play().catch(() => { });
@@ -5882,10 +5908,48 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
                     voiceUnlockCleanup = () => { removeEventListener('pointerdown', unlock); removeEventListener('keydown', unlock) };
                     return;
                 }
-                if (retry < 1) { setTimeout(() => { if (seq === voiceSeq && voiceOn && dlgOpen) speak(t, 1) }, 220); return }
-                bgm.volume = MV;
+                if (retry < 1) { setTimeout(() => playVoiceElement(url, t, seq, 1), 220); return }
                 speakFallback(t);
             });
+        }
+        async function speak(t) {
+            stopVoice();
+            if (!voiceOn) return;
+            stopSyair(false);
+            /* Jeda backsound saat narator berbicara agar tidak bentrok / kalah nyaring di perangkat mobile & rendah */
+            bgm.pause();
+            const seq = voiceSeq;
+            const introKey = (LOOKS[PL.look] && LOOKS[PL.look].st === 'melayu') ? 'intro' : 'intro_jonathan';
+            const baseKey = dE ? dE.id : introKey;
+            const clipKey = baseKey + '_' + (dPage + 1);
+            const nextKey = dPage + 1 < dLines.length ? baseKey + '_' + (dPage + 2) : null;
+            const ctx = getVoCtx();
+            if (ctx) {
+                try {
+                    if (ctx.state === 'suspended') await ctx.resume();
+                    if (seq !== voiceSeq || !voiceOn || !dlgOpen) return;
+                    let audioBuf = voDecodedCache.get(clipKey);
+                    if (!audioBuf) {
+                        const raw = await fetchClipBuffer(clipKey);
+                        if (seq !== voiceSeq || !voiceOn || !dlgOpen) return;
+                        audioBuf = await ctx.decodeAudioData(raw.slice(0));
+                        setLRU(voDecodedCache, clipKey, audioBuf, 4);
+                    }
+                    if (seq !== voiceSeq || !voiceOn || !dlgOpen) return;
+                    const src = ctx.createBufferSource();
+                    src.buffer = audioBuf;
+                    src.connect(voGain);
+                    voSource = src;
+                    src.onended = () => { if (voSource === src) voSource = null };
+                    src.start(0);
+                    if (nextKey) preloadClip(nextKey);
+                    return;
+                } catch (_) {
+                    if (seq !== voiceSeq || !voiceOn || !dlgOpen) return;
+                }
+            }
+            if (nextKey) preloadClip(nextKey);
+            playVoiceElement(clipUrl(clipKey), t, seq, 0);
         }
         function typeLine() {
             const last = dPage == dLines.length - 1; const t = dLines[dPage]; let i = 0; clearInterval(dTimer); $('dtext').textContent = '';
@@ -5903,11 +5967,11 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
             const L = (DIALOGS[e.id] || [e.text]).slice(), gn = e.guideName || 'Pemandu';
             seen.add(e.id); hud(); try { localStorage.setItem('ketapang-seen', JSON.stringify([...seen])) } catch (_) { } say(gn, L, e)
         }
-        function dlgNext() { const t = dLines[dPage]; if ($('dtext').textContent.length < t.length) { clearInterval(dTimer); $('dtext').textContent = t; return } if (dPage < dLines.length - 1) { dPage++; typeLine() } else closeDlg() }
-        function closeDlg() { if (!dlgOpen) return; clearInterval(dTimer); stopVoice(); stopSyair(true); dlgOpen = false; open = false; document.body.classList.remove('dlgon'); $('dlg').style.display = 'none' }
+        function dlgNext() { unlockVoice(); const t = dLines[dPage]; if ($('dtext').textContent.length < t.length) { clearInterval(dTimer); $('dtext').textContent = t; return } if (dPage < dLines.length - 1) { dPage++; typeLine() } else closeDlg() }
+        function closeDlg() { if (!dlgOpen) return; clearInterval(dTimer); stopVoice(); stopSyair(false); dlgOpen = false; open = false; document.body.classList.remove('dlgon'); $('dlg').style.display = 'none'; if (started && !document.hidden) playMusic() }
         $('dnext').onclick = dlgNext;
         $('dcard').onclick = () => { const e = dE; closeDlg(); show(e) };
-        $('dvoice').onclick = () => { voiceOn = !voiceOn; $('dvoice').textContent = voiceOn ? '🔊 Suara' : '🔇 Suara'; if (voiceOn && dlgOpen) speak(dLines[dPage]); else stopVoice(); saveSet(); updSet() };
+        $('dvoice').onclick = () => { unlockVoice(); voiceOn = !voiceOn; $('dvoice').textContent = voiceOn ? '🔊 Suara' : '🔇 Suara'; if (voiceOn && dlgOpen) speak(dLines[dPage]); else { stopVoice(); if (started && !document.hidden) playMusic() } saveSet(); updSet() };
         $('dvoice').textContent = voiceOn ? '🔊 Suara' : '🔇 Suara';
         const clock = new THREE.Clock();
         // Mulai di luar gapura (z=28.4), menghadap museum ke arah -Z.
