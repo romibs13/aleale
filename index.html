@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="batik-game.css">
     <link rel="stylesheet" href="gamelan-game.css">
     <link rel="stylesheet" href="pawan-game.css">
+    <link rel="stylesheet" href="heritage-challenge.css">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icon-192.png">
     <link rel="apple-touch-icon" href="icon-192.png">
@@ -701,6 +702,7 @@
         <div id="who" class="small"></div>
         <div id="room"></div>
         <div>Koleksi: <b id="cnt">0/8</b></div>
+        <div id="heritage-hud" style="display:block"><span id="hlbl">Buku Terbang: </span><b id="hpts">🔒 0/22</b></div>
     </div>
     <button id="prompt"></button>
     <button id="mbtn">♪ Musik: nyala</button>
@@ -824,6 +826,8 @@
         onerror="void 0"></script>
     <script src="matan-content.js"></script>
     <script src="matan-gallery.js"></script>
+    <script src="heritage-data.js"></script>
+    <script src="flying-book-prop.js"></script>
     <script>
         /* ===== ISI MUSEUM: ganti teks / tambah foto di sini =====
            img: alamat foto, misalnya 'foto/pohon.webp' (kosongkan jika belum ada) */
@@ -5720,7 +5724,7 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
 
         /* kontrol */
         let yaw = 0, pitch = .3, open = false, started = false; const keys = {}; let jx = 0, jy = 0;
-        addEventListener('keydown', e => { keys[e.code] = 1; if (lbOn() && e.code != 'Escape') return; if (e.code == 'KeyM' && started && !e.repeat && !(document.activeElement && document.activeElement.tagName == 'INPUT')) { if ($('map').classList.contains('on')) closeMap(); else if (!open) openMap(); return } if (e.code == 'KeyE' || e.code == 'Space' || e.code == 'Enter') { if (dlgOpen) dlgNext(); else if (e.code == 'KeyE') interact() } if (e.code == 'Escape') { if (lbOn()) { closeLB(); return } if ($('map').classList.contains('on')) { closeMap(); return } closeCard(); closeDlg() } });
+        addEventListener('keydown', e => { keys[e.code] = 1; if (lbOn() && e.code != 'Escape') return; if (e.code == 'KeyM' && started && !e.repeat && !(document.activeElement && document.activeElement.tagName == 'INPUT')) { if ($('map').classList.contains('on')) closeMap(); else if (!open) openMap(); return } if (e.code == 'KeyE' || e.code == 'Space' || e.code == 'Enter') { if (dlgOpen) dlgNext(); else if (e.code == 'KeyE') interact() } if (e.code == 'Escape') { if ($('hc-lock-modal')?.classList.contains('on')) { closeHeritageLockNotice(); return } if (lbOn()) { closeLB(); return } if ($('map').classList.contains('on')) { closeMap(); return } closeCard(); closeDlg() } });
         addEventListener('keyup', e => keys[e.code] = 0);
         let look = null; const cv = $('c');
         cv.addEventListener('pointerdown', e => { look = { id: e.pointerId, x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId) });
@@ -5736,8 +5740,29 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         ['pointerup', 'pointercancel'].forEach(t => joy.addEventListener(t, () => { jid = null; jx = jy = 0; knob.style.transform = '' }));
 
         /* koleksi */
+        const FLOOR1_EXHIBITS = EXHIBITS.filter(e => !e.pos || e.pos[2] < 2);
+        let heritageReady = false;
         let seen = new Set(); try { seen = new Set(JSON.parse(localStorage.getItem('ketapang-seen') || '[]')) } catch (_) { }
-        function hud() { $('cnt').textContent = seen.size + '/' + EXHIBITS.length } hud();
+        function getFloor1Progress() {
+            let done = 0;
+            const remainingByRoom = {};
+            for (const ex of FLOOR1_EXHIBITS) {
+                if (seen.has(ex.id)) done++;
+                else remainingByRoom[ex.room] = (remainingByRoom[ex.room] || 0) + 1;
+            }
+            return {
+                done,
+                total: FLOOR1_EXHIBITS.length,
+                remaining: FLOOR1_EXHIBITS.length - done,
+                remainingByRoom,
+                unlocked: done >= FLOOR1_EXHIBITS.length
+            };
+        }
+        function hud() {
+            $('cnt').textContent = seen.size + '/' + EXHIBITS.length;
+            if (heritageReady) syncHeritageLock(true);
+        }
+        hud();
         let near = null;
         function interact() { if (started && !open && near) { if (musicOn && !syairPlaying && !document.hidden && bgm.paused) playMusic(); if (near.act) near.act(); else talk(near) } }
         function show(e) {
@@ -6052,7 +6077,170 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         }
         const STAIRS = [{ x: MX(-4.2), z: MZ(-3.2), y: RH, tol: .8, title: 'Naik ke lantai 2', act: () => { me.set(MX(5.1), FL + RH, MZ(-4.8)); dy = FL + RH; face = Math.PI / 2 } },
         { x: MX(5.1), z: MZ(-3.2), y: FL + RH, tol: .8, title: 'Turun ke lantai 1', act: () => { me.set(MX(-5), RH, MZ(-3.4)); dy = RH; face = -Math.PI / 2 } }];
-        const ALL = EXHIBITS.concat(STAIRS, DOORS);
+
+        /* ===== BUKU TERBANG KUNO: HERITAGE CHALLENGE =====
+           Diposisikan di sudut kosong Lobi (antara pintu ganda kayu & gerbang "Legenda Ale-Ale", dekat lukisan dinding Foto 2).
+           Ubah localX / localZ (koordinat denah Lobi x ∈ [-6, 6], z ∈ [-6, 6]) atau (x, y, z) dunia agar mudah digeser. */
+        const HERITAGE_BOOK_POS = {
+            localX: -4.15,        // Sisi kiri Lobi (dekat dinding Foto 2 & gerbang Legenda Ale-Ale)
+            localZ: 4.35,         // Sisi depan Lobi (dekat pintu ganda kayu)
+            x: MX(-4.15),         // Koordinat dunia X (meter)
+            y: RH,                // Koordinat dunia Y = permukaan lantai Lobi (1.2 m)
+            z: MZ(4.35)           // Koordinat dunia Z (meter)
+        };
+        const initialFloor1 = getFloor1Progress();
+        const flyingBook = typeof FlyingBookProp === 'function'
+            ? new FlyingBookProp(THREE, {
+                position: { x: HERITAGE_BOOK_POS.x, y: HERITAGE_BOOK_POS.y, z: HERITAGE_BOOK_POS.z },
+                rotationY: Math.PI * 0.72,  // Menghadap diagonal ke arah pemain di Lobi
+                hoverHeight: 1.4,           // Ketinggian melayang buku dari lantai (meter)
+                proximityRadius: 2.75,      // Radius lingkaran interaksi proximity (meter)
+                locked: !initialFloor1.unlocked,
+                doneCount: initialFloor1.done,
+                totalCount: initialFloor1.total,
+                glbUrl: null                // Isi path file .glb (mis. 'model/buku_kuno.glb') jika ingin mengganti mesh prosedural
+            }).addTo(INTERIOR)
+            : null;
+        if (flyingBook) obstacles.push([HERITAGE_BOOK_POS.x, HERITAGE_BOOK_POS.z, RH, .58]);
+
+        /* Modal notifikasi saat buku masih terkunci & banner saat baru terbuka */
+        const hcLockEl = document.createElement('div');
+        hcLockEl.id = 'hc-lock-modal';
+        hcLockEl.className = 'hc-lock-backdrop';
+        hcLockEl.setAttribute('role', 'dialog');
+        hcLockEl.setAttribute('aria-modal', 'true');
+        hcLockEl.setAttribute('aria-labelledby', 'hc-lock-title');
+        hcLockEl.innerHTML = `
+            <div class="hc-lock-card">
+                <div class="hc-lock-inner">
+                    <div class="hc-lock-badge" aria-hidden="true">🔒</div>
+                    <h3 id="hc-lock-title">Heritage Challenge Terkunci</h3>
+                    <p>Selesaikan atau baca semua koleksi di <b>Lantai 1</b> terlebih dahulu untuk membuka segel Buku Terbang Kuno ini.</p>
+                    <div class="hc-lock-prog-box">
+                        <div class="hc-lock-prog-head">
+                            <span>Progres Koleksi Lantai 1</span>
+                            <span id="hc-lock-count">0 / 22</span>
+                        </div>
+                        <div class="hc-lock-bar"><i id="hc-lock-fill" style="width:0%"></i></div>
+                        <div class="hc-lock-rooms" id="hc-lock-rooms"></div>
+                    </div>
+                    <button type="button" class="hc-btn" id="hc-lock-ok">Jelajahi Lantai 1</button>
+                </div>
+            </div>
+        `;
+        document.body.appendChild(hcLockEl);
+
+        const hcUnlockBanner = document.createElement('div');
+        hcUnlockBanner.className = 'hc-unlock-banner';
+        hcUnlockBanner.setAttribute('role', 'status');
+        hcUnlockBanner.textContent = '🔓 Segel terbuka! Semua koleksi Lantai 1 selesai — kunjungi Buku Terbang di Lobi.';
+        document.body.appendChild(hcUnlockBanner);
+
+        let hcLockPrevOpen = false;
+        let hcUnlockToastTimer = null;
+        let lastHeritageUnlocked = initialFloor1.unlocked;
+
+        function closeHeritageLockNotice() {
+            if (!hcLockEl.classList.contains('on')) return;
+            hcLockEl.classList.remove('on');
+            open = hcLockPrevOpen;
+        }
+        $('hc-lock-ok').onclick = closeHeritageLockNotice;
+        hcLockEl.addEventListener('click', e => { if (e.target === hcLockEl) closeHeritageLockNotice(); });
+
+        function showHeritageLockNotice(prog) {
+            if (hcLockEl.classList.contains('on')) return;
+            hcLockPrevOpen = open;
+            open = true;
+            for (const k in keys) keys[k] = 0;
+            spd = 0; jx = 0; jy = 0; look = null;
+            $('hc-lock-count').textContent = `${prog.done} / ${prog.total}`;
+            $('hc-lock-fill').style.width = `${Math.round((prog.done / Math.max(1, prog.total)) * 100)}%`;
+            const roomEntries = Object.entries(prog.remainingByRoom);
+            $('hc-lock-rooms').innerHTML = roomEntries.length
+                ? `<b>Belum selesai (${prog.remaining} koleksi):</b> ` + roomEntries.map(([r, n]) => `${r} (${n})`).join(' · ')
+                : 'Semua koleksi Lantai 1 sudah selesai!';
+            hcLockEl.classList.add('on');
+            $('hc-lock-ok').focus({ preventScroll: true });
+        }
+
+        function updateHeritageHUD(prog) {
+            const p = prog || (typeof window.getHeritageProgress === 'function' ? window.getHeritageProgress() : null);
+            const f1 = getFloor1Progress();
+            const row = $('heritage-hud'), lbl = $('hlbl'), val = $('hpts');
+            if (!row || !lbl || !val) return;
+            row.style.display = 'block';
+            if (!f1.unlocked) {
+                lbl.textContent = 'Buku Terbang: ';
+                val.textContent = `🔒 ${f1.done}/${f1.total}`;
+            } else if (p && typeof p.bestScore === 'number' && p.bestScore > 0) {
+                lbl.textContent = 'Wawasan: ';
+                val.textContent = `${p.bestScore}/100`;
+            } else {
+                lbl.textContent = 'Buku Terbang: ';
+                val.textContent = '🔓 Terbuka!';
+            }
+        }
+
+        function syncHeritageLock(notifyOnUnlock = false) {
+            if (!heritageReady) return;
+            const f1 = getFloor1Progress();
+            if (flyingBook) flyingBook.setLockState(!f1.unlocked, f1.done, f1.total);
+            HERITAGE_TRIGGER.title = f1.unlocked
+                ? '[E] Mulai Tantangan'
+                : `🔒 [E] Terkunci (Lantai 1: ${f1.done}/${f1.total})`;
+            updateHeritageHUD();
+            if (notifyOnUnlock && started && !lastHeritageUnlocked && f1.unlocked) {
+                clearTimeout(hcUnlockToastTimer);
+                hcUnlockBanner.classList.add('on');
+                hcUnlockToastTimer = setTimeout(() => hcUnlockBanner.classList.remove('on'), 5200);
+            }
+            lastHeritageUnlocked = f1.unlocked;
+        }
+
+        window.addEventListener('heritage:progress', e => { if (heritageReady) updateHeritageHUD(e.detail); });
+        addEventListener('load', () => syncHeritageLock(false));
+
+        function openHeritageGameModal() {
+            const f1 = getFloor1Progress();
+            if (!f1.unlocked) {
+                showHeritageLockNotice(f1);
+                return;
+            }
+            if (typeof window.openHeritageChallenge !== 'function') return;
+            if (dlgOpen) closeDlg();
+            closeCard();
+            const prevOpen = open;
+            open = true;
+            for (const k in keys) keys[k] = 0;
+            spd = 0; jx = 0; jy = 0; look = null;
+            stopVoice();
+            stopSyair(false);
+            window.openHeritageChallenge({
+                onClose: () => {
+                    open = prevOpen;
+                    for (const k in keys) keys[k] = 0;
+                    syncHeritageLock(false);
+                    if (started && musicOn && !document.hidden) playMusic();
+                }
+            });
+        }
+
+        const HERITAGE_TRIGGER = {
+            id: 'heritage_challenge',
+            x: HERITAGE_BOOK_POS.x,
+            z: HERITAGE_BOOK_POS.z,
+            y: RH,
+            tol: 2.2,
+            maxD: 2.75,
+            priority: true,
+            when: () => isInside,
+            title: initialFloor1.unlocked ? '[E] Mulai Tantangan' : `🔒 [E] Terkunci (Lantai 1: ${initialFloor1.done}/${initialFloor1.total})`,
+            act: openHeritageGameModal
+        };
+        heritageReady = true;
+        syncHeritageLock(false);
+        const ALL = EXHIBITS.concat(STAIRS, DOORS, [HERITAGE_TRIGGER]);
         const inB = (x, z) => x > MX(-18.3) && x < MX(18.3) && z > MZ(-18.3) && z < MZ(6.3);
         const CRECT = [[-5.75, 5.75, -5.75, 5.75], [-17.75, -6.25, -5.75, 5.75], [6.25, 17.75, -5.75, 5.75], [-6.25, -5.75, -1.35, 1.35], [5.75, 6.25, -1.35, 1.35]];
         [[-17.8, -10.9], [-10.7, -3.7], [-3.5, 3.5], [3.7, 10.7], [10.9, 17.8]].forEach(r => CRECT.push([r[0], r[1], -17.8, -6.2]));
@@ -6080,7 +6268,7 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
             qLast = now;
         }
         (function loop() {
-            requestAnimationFrame(loop); const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime; if (document.getElementById('pawan-game')?.open || document.getElementById('batik-game')?.open || document.getElementById('aleale-game')?.open || document.getElementById('gamelan-game')?.open) { trackQuality(false, 0); return } let moving = false;
+            requestAnimationFrame(loop); const dt = Math.min(clock.getDelta(), .05), t = clock.elapsedTime; if (document.getElementById('pawan-game')?.open || document.getElementById('batik-game')?.open || document.getElementById('aleale-game')?.open || document.getElementById('gamelan-game')?.open || document.getElementById('heritage-game')?.open) { trackQuality(false, 0); return } let moving = false;
             const now = performance.now();
             if (started && open && spd === 0) {
                 trackQuality(false, 0);
@@ -6120,9 +6308,11 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
             let cy = dy + 1.3 + Math.sin(pitch) * D * ks; if (inB(cx, cz)) cy = Math.min(cy, dy + 3.5);
             cam.position.set(cx, cy, cz); cam.lookAt(me.x, dy + 1.3, me.z);
             near = null; let best = 2.8; if (started) ALL.forEach(e => { if (e.when ? !e.when() : !isInside) return; const d = Math.hypot(me.x - e.x, me.z - e.z); if (d < Math.min(best, e.maxD || best) && Math.abs(me.y - e.y) < (e.tol || 2.5)) { best = d; near = e } });
+            if (started && isInside && flyingBook && flyingBook.isNear && flyingBook.distance <= HERITAGE_TRIGGER.maxD && Math.abs(me.y - RH) < 2.2) { near = HERITAGE_TRIGGER }
             if (near && near.id && !near.act && near.id !== lastNearId) { lastNearId = near.id; preloadClip(near.id + '_1') } else if (!near) lastNearId = null;
             const pb = $('prompt'); pb.style.display = near && !open ? 'block' : 'none'; if (near) pb.textContent = (near.act ? '' : 'Bicara dengan pemandu: ') + near.title;
             if (isInside) {
+                if (flyingBook) flyingBook.update(t, dt, me, started && !open);
                 if (dlgOpen) {
                     if (dE && dE.gd) { anim(dE.gd, t + dE.gx, 0, 0, 2, dt); if (dE.bub) dE.bub.visible = false }
                 } else {
@@ -6178,7 +6368,13 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
             const hit = e => { v2.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); rc.setFromCamera(v2, cam); return rc.intersectObjects(PHOTO_HITS, false)[0] };
             cv.addEventListener('pointerdown', e => { tap = { x: e.clientX, y: e.clientY, t: performance.now() } });
             cv.addEventListener('pointerup', e => {
-                if (!tap || !started || open || !isInside) return; const ok = Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 8 && performance.now() - tap.t < 500; tap = null; if (!ok || !PHOTO_HITS.length) return;
+                if (!tap || !started || open || !isInside) return; const ok = Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 8 && performance.now() - tap.t < 500; tap = null; if (!ok) return;
+                if (flyingBook && flyingBook.clickableMeshes.length) {
+                    v2.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); rc.setFromCamera(v2, cam);
+                    const bh = rc.intersectObjects(flyingBook.clickableMeshes, false)[0];
+                    if (bh && Math.hypot(me.x - HERITAGE_BOOK_POS.x, me.z - HERITAGE_BOOK_POS.z) < 5.5) { openHeritageGameModal(); return }
+                }
+                if (!PHOTO_HITS.length) return;
                 const h = hit(e); if (h) { const p = h.object.userData.photo; openLB(p.src, 'Foto ' + p.n, p.room) }
             });
             cv.addEventListener('pointermove', e => { if (e.pointerType != 'mouse' || look || !started || open || !isInside || !PHOTO_HITS.length) return; cv.style.cursor = hit(e) ? 'zoom-in' : '' })
@@ -6213,6 +6409,10 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
             if (floor == 0 && full) { x.fillStyle = '#e6f0ee'; x.font = fs * d + 'px system-ui,sans-serif'; x.textAlign = 'center'; x.fillText('Teras', X(0), Z(7.05)); x.fillStyle = '#cfe8cf'; x.fillText('Halaman museum · pintu masuk ↑', X(0), Z(10.8)) }
             const dot = (lx, lz, col, r, sq) => { x.fillStyle = col; x.strokeStyle = '#0a2326'; x.lineWidth = 1.5 * d; x.beginPath(); if (sq) x.rect(X(lx) - r * d, Z(lz) - r * d, 2 * r * d, 2 * r * d); else x.arc(X(lx), Z(lz), r * d, 0, 7); x.fill(); x.stroke() };
             PHOTO_SPOTS.filter(p => p.floor == floor).forEach(p => dot(p.lx, p.lz, '#cfd8dc', full ? 3.5 : 2.5, 1));
+            if (floor == 0 && flyingBook) {
+                dot(HERITAGE_BOOK_POS.localX, HERITAGE_BOOK_POS.localZ, '#ffdf6b', full ? 6.5 : 4.5);
+                if (full) { x.fillStyle = '#ffe588'; x.font = 'bold ' + (fs * .78) * d + 'px system-ui,sans-serif'; x.textAlign = 'center'; x.fillText('Heritage', X(HERITAGE_BOOK_POS.localX), Z(HERITAGE_BOOK_POS.localZ) - 10 * d) }
+            }
             EXHIBITS.forEach(e => { if ((e.y > RH + 2 ? 1 : 0) == floor && e.lx != null) dot(e.lx, e.lz, '#e3b341', full ? 5 : 3.5) });
             STAIRS.forEach((t, i) => { if ((t.y > RH + 2 ? 1 : 0) != floor) return; const [a, b] = toL(t.x, t.z); dot(a, b, '#7fd6c8', full ? 6 : 4, 1); if (full) { x.fillStyle = '#7fd6c8'; x.font = 'bold ' + (fs * .85) * d + 'px system-ui,sans-serif'; x.textAlign = 'center'; x.fillText(i ? 'Tangga turun' : 'Tangga naik', X(a), Z(b) + 12 * d + fs * d * .4) } });
             if (pf == floor) {
@@ -6265,8 +6465,8 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         $('sVol').oninput = e => { MV = +e.target.value; bgm.volume = bgmTargetVol(); saveSet() };
         $('sClear').onclick = () => {
             if (!confirm('Hapus nama, asal, dan progres koleksi dari perangkat ini?')) return;
-            try { localStorage.removeItem('ketapang-visitor'); localStorage.removeItem('ketapang-seen') } catch (_) { }
-            seen.clear(); hud(); greeted.clear(); PL.nama = ''; PL.asal = ''; $('inNama').value = ''; $('inAsal').value = ''; alert('Data sudah dihapus dari perangkat ini.')
+            try { localStorage.removeItem('ketapang-visitor'); localStorage.removeItem('ketapang-seen'); localStorage.removeItem('ketapang-heritage-progress') } catch (_) { }
+            seen.clear(); hud(); updateHeritageHUD(null); greeted.clear(); PL.nama = ''; PL.asal = ''; $('inNama').value = ''; $('inAsal').value = ''; alert('Data sudah dihapus dari perangkat ini.')
         };
         const TIPS = ['Dekati pemandu yang bertanda “!” untuk mendengar ceritanya.', 'Naik tangga di lobi untuk menuju galeri lantai 2.', 'Joystick di kiri bawah untuk berjalan (HP), atau W A S D di komputer.', 'Nyalakan suara agar pemandu bisa bercerita.'];
         let tipI = 0, audioOK = false, shown = 0; const LD0 = performance.now(), ldOk = () => { audioOK = true };
@@ -6316,6 +6516,7 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
     <script src="batik-game.js"></script>
     <script src="gamelan-game.js"></script>
     <script src="pawan-game.js"></script>
+    <script src="heritage-challenge.js"></script>
 </body>
 
 </html>

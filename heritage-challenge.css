@@ -1,0 +1,1405 @@
+/* ============================================================================
+ * HERITAGE CHALLENGE — Stylesheet (Tema Perkamen, Kayu Ukir, Hijau Tua & Emas)
+ * Palet utama: Hijau Tua (#1E3F32), Emas (#E8B949), Krem Perkamen (#F5E6C8)
+ * ============================================================================ */
+
+#heritage-game {
+  border: 0;
+  padding: 0;
+  margin: auto;
+  width: min(940px, 95vw);
+  max-width: 940px;
+  max-height: 94dvh;
+  background: transparent;
+  overflow: visible;
+  color: #2b1a0e;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+#heritage-game::backdrop {
+  background: radial-gradient(circle at 50% 42%, rgba(14, 34, 27, 0.72), rgba(7, 17, 14, 0.88));
+  backdrop-filter: blur(5px);
+}
+
+#heritage-game:not([open]) {
+  display: none;
+}
+
+/* Frame kayu coklat tua + panel kertas perkamen */
+.hc-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: 92dvh;
+  border-radius: 20px;
+  padding: 12px;
+  background: linear-gradient(160deg, #5d351d 0%, #3d2110 52%, #2b160a 100%);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.65),
+    inset 0 2px 0 rgba(255, 224, 152, 0.32),
+    inset 0 -3px 0 rgba(16, 8, 3, 0.75);
+  border: 2px solid #8a5a32;
+}
+
+/* Sudut paku / ornamen logam emas di frame kayu */
+.hc-shell::before,
+.hc-shell::after {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 15px;
+  border: 1.5px solid rgba(232, 185, 73, 0.42);
+  pointer-events: none;
+}
+.hc-shell::after {
+  inset: 0;
+  border: 0;
+  background:
+    radial-gradient(circle at 18px 18px, #E8B949 0 4.5px, #593317 5px 7px, transparent 7.5px),
+    radial-gradient(circle at calc(100% - 18px) 18px, #E8B949 0 4.5px, #593317 5px 7px, transparent 7.5px),
+    radial-gradient(circle at 18px calc(100% - 18px), #E8B949 0 4.5px, #593317 5px 7px, transparent 7.5px),
+    radial-gradient(circle at calc(100% - 18px) calc(100% - 18px), #E8B949 0 4.5px, #593317 5px 7px, transparent 7.5px);
+}
+
+/* Pita Judul Kayu Atas */
+.hc-ribbon-wrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  margin-top: -28px;
+  margin-bottom: 6px;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.hc-ribbon {
+  pointer-events: auto;
+  background: linear-gradient(180deg, #744222 0%, #4d2914 60%, #3a1d0d 100%);
+  border: 2.5px solid #E8B949;
+  border-radius: 14px;
+  padding: 9px 30px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 232, 165, 0.45);
+  text-align: center;
+}
+
+.hc-ribbon h2 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(18px, 2.7vw, 26px);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #FFE49B;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.72);
+}
+
+/* Tombol Tutup (X) pojok kanan atas */
+.hc-close {
+  position: absolute;
+  top: -14px;
+  right: -14px;
+  z-index: 8;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2.5px solid #F5E6C8;
+  background: linear-gradient(180deg, #3c2619, #1d110a);
+  color: #F5E6C8;
+  font-size: 20px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+.hc-close:hover {
+  transform: scale(1.07);
+  background: linear-gradient(180deg, #8b2f24, #591a12);
+}
+
+/* Panel Perkamen Utama */
+.hc-parchment {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  border-radius: 12px;
+  padding: 16px 22px 20px;
+  background:
+    radial-gradient(circle at 12% 14%, rgba(255, 250, 236, 0.75), transparent 46%),
+    radial-gradient(circle at 88% 85%, rgba(210, 174, 118, 0.38), transparent 48%),
+    linear-gradient(180deg, #FBF2DE 0%, #F5E6C8 55%, #EAD3A8 100%);
+  border: 2px solid #c9a66b;
+  box-shadow: inset 0 0 28px rgba(130, 86, 36, 0.18);
+}
+
+/* Bar Status Atas (Babak & Skor) */
+.hc-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hc-steps {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hc-step-pill {
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(30, 63, 50, 0.1);
+  color: #4d3924;
+  border: 1px solid rgba(93, 62, 31, 0.25);
+  transition: all 0.2s ease;
+}
+.hc-step-pill.active {
+  background: #1E3F32;
+  color: #FFE49B;
+  border-color: #E8B949;
+  box-shadow: 0 2px 8px rgba(30, 63, 50, 0.3);
+}
+.hc-step-pill.done {
+  background: #2f7d4b;
+  color: #ffffff;
+  border-color: #205c36;
+}
+
+.hc-hud-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hc-score-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #1E3F32;
+  color: #F5E6C8;
+  border: 1.5px solid #E8B949;
+  font-size: 13px;
+  font-weight: 700;
+}
+.hc-score-chip b {
+  color: #FFE07D;
+  font-size: 15px;
+}
+
+.hc-sound-btn {
+  min-width: 40px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1.5px solid #b68c4c;
+  background: rgba(255, 249, 236, 0.8);
+  color: #3a2312;
+  font-size: 14px;
+  padding: 0 10px;
+}
+.hc-sound-btn:hover {
+  background: #fff9ec;
+}
+
+/* Teks Instruksi Babak */
+.hc-instruction {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(14px, 1.8vw, 17px);
+  font-weight: 700;
+  color: #3a2110;
+}
+
+.hc-subhint {
+  margin: -6px 0 2px;
+  text-align: center;
+  font-size: 12.5px;
+  color: #6a4d2c;
+}
+
+/* Area Konten Babak */
+.hc-stage {
+  position: relative;
+  min-height: 295px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+/* ============================================================================
+ * BABAK 1: MATCH THE HERITAGE
+ * ============================================================================ */
+.hc-match-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(70px, 120px) minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 6px 2px;
+}
+
+.hc-match-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+  overflow: visible;
+}
+
+.hc-match-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  z-index: 2;
+}
+
+.hc-match-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 76px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 2.5px solid #a27a44;
+  background: linear-gradient(180deg, #fffaf0 0%, #f3e4c3 100%);
+  color: #2d1b0e;
+  text-align: left;
+  box-shadow: 0 4px 10px rgba(62, 35, 19, 0.14);
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, background 0.14s ease;
+  touch-action: none;
+  cursor: grab;
+}
+.hc-match-card.right {
+  cursor: pointer;
+}
+.hc-match-card:hover:not(.matched) {
+  transform: translateY(-2px);
+  border-color: #d39b2a;
+  box-shadow: 0 7px 16px rgba(62, 35, 19, 0.2);
+}
+.hc-match-card.selected {
+  border-color: #2d7ec9;
+  background: linear-gradient(180deg, #e7f4ff 0%, #cce6ff 100%);
+  box-shadow: 0 0 0 3px rgba(45, 126, 201, 0.28), 0 8px 18px rgba(30, 63, 50, 0.18);
+}
+.hc-match-card.drop-hover {
+  border-color: #E8B949;
+  background: linear-gradient(180deg, #fff8d9 0%, #fce8a8 100%);
+  transform: scale(1.02);
+}
+.hc-match-card.matched {
+  border-color: #2c8a4b;
+  background: linear-gradient(180deg, #eaf9ee 0%, #d3f1dc 100%);
+  cursor: default;
+  box-shadow: 0 3px 8px rgba(44, 138, 75, 0.18);
+}
+.hc-match-card.wrong {
+  border-color: #c93b2b;
+  background: linear-gradient(180deg, #ffece9 0%, #ffd2cb 100%);
+  animation: hc-shake 0.42s ease;
+}
+
+.hc-card-icon {
+  flex: 0 0 54px;
+  width: 54px;
+  height: 54px;
+  border-radius: 10px;
+  background: rgba(232, 185, 73, 0.16);
+  border: 1.5px solid rgba(162, 122, 68, 0.4);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.hc-card-icon svg {
+  width: 46px;
+  height: 46px;
+  display: block;
+}
+
+.hc-card-label {
+  flex: 1;
+  font-size: clamp(14px, 1.65vw, 16px);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.hc-grip {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(2, 5px);
+  gap: 3px;
+  opacity: 0.55;
+  padding-left: 4px;
+}
+.hc-grip i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #5b3c1e;
+  display: block;
+}
+.hc-match-card.matched .hc-grip {
+  display: none;
+}
+
+.hc-check-badge {
+  flex: 0 0 26px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #2c8a4b;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 900;
+  display: none;
+  place-items: center;
+}
+.hc-match-card.matched .hc-check-badge {
+  display: grid;
+}
+
+/* ============================================================================
+ * BABAK 2: THE ROYAL TIMELINE
+ * ============================================================================ */
+.hc-timeline-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px minmax(0, 1fr);
+  gap: 12px 8px;
+  align-items: stretch;
+  padding: 6px 2px;
+}
+
+.hc-timeline-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.hc-section-lbl {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: #5c3a18;
+  padding-left: 4px;
+}
+
+.hc-timeline-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hc-timeline-arrows {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  align-items: center;
+  padding-top: 22px;
+  color: #a17743;
+  font-size: 26px;
+  font-weight: 900;
+  user-select: none;
+}
+
+.hc-tl-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 76px;
+  padding: 10px 14px;
+  border-radius: 13px;
+  border: 2px solid #9f7945;
+  background: linear-gradient(180deg, #fffaf0 0%, #f1e0bd 100%);
+  color: #2b190d;
+  text-align: left;
+  box-shadow: 0 4px 10px rgba(62, 35, 19, 0.14);
+  cursor: grab;
+  touch-action: none;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.hc-tl-card:hover {
+  transform: translateY(-2px);
+  border-color: #d79c24;
+}
+.hc-tl-card.selected {
+  border-color: #2d7ec9;
+  background: linear-gradient(180deg, #e7f4ff 0%, #cce6ff 100%);
+  box-shadow: 0 0 0 3px rgba(45, 126, 201, 0.26);
+}
+.hc-tl-card.placed {
+  opacity: 0.42;
+  border-style: dashed;
+  cursor: default;
+  transform: none;
+}
+
+.hc-tl-text {
+  flex: 1;
+}
+.hc-tl-title {
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.hc-tl-clue {
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: #6b4d2b;
+  line-height: 1.3;
+}
+
+.hc-tl-slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 76px;
+  padding: 10px 14px;
+  border-radius: 13px;
+  border: 2.5px dashed #a8824d;
+  background: rgba(196, 158, 102, 0.22);
+  color: #5b4123;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.hc-tl-slot:hover:not(.locked) {
+  border-color: #d79c24;
+  background: rgba(232, 185, 73, 0.22);
+}
+.hc-tl-slot.drop-hover {
+  border-style: solid;
+  border-color: #E8B949;
+  background: rgba(255, 240, 179, 0.65);
+  transform: scale(1.015);
+}
+.hc-tl-slot.filled {
+  border-style: solid;
+  border-color: #6e4e2a;
+  background: linear-gradient(180deg, #fffaf0 0%, #f3e4c3 100%);
+  color: #2b190d;
+  cursor: grab;
+  touch-action: none;
+}
+.hc-tl-slot.locked {
+  border-style: solid;
+  border-color: #2c8a4b;
+  background: linear-gradient(180deg, #eaf9ee 0%, #d3f1dc 100%);
+  cursor: default;
+}
+.hc-tl-slot.wrong {
+  border-style: solid;
+  border-color: #c93b2b;
+  background: linear-gradient(180deg, #ffece9 0%, #ffd2cb 100%);
+  animation: hc-shake 0.42s ease;
+}
+
+.hc-slot-num {
+  flex: 0 0 34px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #4e3420;
+  color: #F5E6C8;
+  font-weight: 800;
+  font-size: 16px;
+  display: grid;
+  place-items: center;
+  border: 2px solid #E8B949;
+}
+.hc-tl-slot.locked .hc-slot-num {
+  background: #2c8a4b;
+  border-color: #9ff0b8;
+}
+
+.hc-slot-body {
+  flex: 1;
+}
+.hc-slot-empty {
+  font-size: 13px;
+  font-style: italic;
+  opacity: 0.78;
+}
+.hc-slot-remove {
+  font-size: 12px;
+  color: #8b4c28;
+  font-weight: 700;
+  opacity: 0.78;
+}
+
+.hc-actions-row {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+/* ============================================================================
+ * BABAK 3: COMPLETE THE TRADITIONAL HOUSE
+ * ============================================================================ */
+.hc-house-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(195px, 0.85fr);
+  gap: 18px;
+  align-items: center;
+  padding: 4px 2px;
+}
+
+.hc-house-canvas {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border-radius: 14px;
+  border: 2px solid #b58d52;
+  background: linear-gradient(180deg, #e9d7b4 0%, #f6ead2 62%, #d8bd8d 100%);
+  overflow: hidden;
+  box-shadow: inset 0 0 24px rgba(105, 68, 28, 0.18);
+}
+
+.hc-house-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.hc-hotspot {
+  position: absolute;
+  border-radius: 10px;
+  border: 2.5px dashed rgba(255, 250, 232, 0.95);
+  background: rgba(30, 63, 50, 0.34);
+  box-shadow: 0 0 0 2px rgba(42, 23, 10, 0.35), inset 0 0 12px rgba(232, 185, 73, 0.25);
+  color: #fff9e8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 6px;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+.hc-hotspot:hover:not(.solved) {
+  transform: scale(1.04);
+  background: rgba(232, 185, 73, 0.45);
+  border-color: #FFE49B;
+}
+.hc-hotspot.drop-hover {
+  transform: scale(1.07);
+  background: rgba(232, 185, 73, 0.62);
+  border-style: solid;
+  border-color: #fff2b2;
+}
+.hc-hotspot.solved {
+  border-style: solid;
+  border-color: #46c46e;
+  background: rgba(30, 63, 50, 0.92);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+  cursor: default;
+}
+.hc-hotspot.wrong {
+  border-style: solid;
+  border-color: #ef4444;
+  background: rgba(185, 38, 28, 0.65);
+  animation: hc-shake 0.42s ease;
+}
+.hc-hotspot-tag {
+  font-size: 12px;
+  font-weight: 800;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+}
+.hc-hotspot.solved .hc-hotspot-tag {
+  color: #FFE49B;
+}
+
+.hc-parts-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hc-part-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 10px 14px;
+  border-radius: 13px;
+  border: 2px solid #9f7945;
+  background: linear-gradient(180deg, #fffaf0 0%, #f1dfba 100%);
+  color: #2b190d;
+  font-size: 15px;
+  font-weight: 800;
+  box-shadow: 0 4px 10px rgba(62, 35, 19, 0.14);
+  cursor: grab;
+  touch-action: none;
+  transition: transform 0.14s ease, border-color 0.14s ease, opacity 0.16s ease;
+}
+.hc-part-card:hover:not(.used) {
+  transform: translateY(-2px);
+  border-color: #d79c24;
+}
+.hc-part-card.selected {
+  border-color: #2d7ec9;
+  background: linear-gradient(180deg, #e7f4ff 0%, #cce6ff 100%);
+  box-shadow: 0 0 0 3px rgba(45, 126, 201, 0.28);
+}
+.hc-part-card.used {
+  border-color: #2c8a4b;
+  background: linear-gradient(180deg, #eaf9ee 0%, #d3f1dc 100%);
+  opacity: 0.62;
+  cursor: default;
+}
+.hc-part-icon {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  background: rgba(30, 63, 50, 0.1);
+  display: grid;
+  place-items: center;
+}
+.hc-part-icon svg {
+  width: 26px;
+  height: 26px;
+}
+
+/* ============================================================================
+ * BANNER FAKTA SEJARAH LANTAI 1
+ * ============================================================================ */
+.hc-fact-bar {
+  min-height: 40px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: rgba(30, 63, 50, 0.1);
+  border-left: 4px solid #1E3F32;
+  color: #22382e;
+  font-size: 13px;
+  line-height: 1.4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hc-fact-bar strong {
+  color: #1E3F32;
+}
+
+/* ============================================================================
+ * TOMBOL AKSI UTAMA
+ * ============================================================================ */
+.hc-btn {
+  min-height: 44px;
+  padding: 10px 24px;
+  border-radius: 999px;
+  border: 2px solid #E8B949;
+  background: linear-gradient(180deg, #2d6b52 0%, #1E3F32 100%);
+  color: #FFF8E6;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: 0 6px 16px rgba(30, 63, 50, 0.32);
+  transition: transform 0.14s ease, filter 0.14s ease, opacity 0.14s ease;
+}
+.hc-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+.hc-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.hc-btn.green-cta {
+  border-color: #a9f0be;
+  background: linear-gradient(180deg, #43b55f 0%, #278841 100%);
+  color: #ffffff;
+  font-size: 16px;
+  padding: 12px 28px;
+  box-shadow: 0 8px 20px rgba(39, 136, 65, 0.36);
+}
+.hc-btn.secondary {
+  border-color: #a98249;
+  background: rgba(255, 249, 236, 0.85);
+  color: #462b16;
+  box-shadow: none;
+}
+
+/* ============================================================================
+ * LAYAR HASIL AKHIR (HERITAGE CHALLENGE COMPLETED!)
+ * ============================================================================ */
+.hc-summary {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 6px 8px 4px;
+  gap: 12px;
+}
+
+.hc-trophy-wrap {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  display: grid;
+  place-items: center;
+}
+.hc-trophy-glow {
+  position: absolute;
+  inset: -18px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(232, 185, 73, 0.65) 0%, rgba(232, 185, 73, 0) 70%);
+  animation: hc-pulse 2.2s ease-in-out infinite;
+}
+.hc-trophy-wrap svg {
+  position: relative;
+  width: 82px;
+  height: 82px;
+  filter: drop-shadow(0 6px 12px rgba(105, 65, 10, 0.4));
+}
+
+.hc-completed-title {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(22px, 3.2vw, 31px);
+  font-weight: 900;
+  color: #1E3F32;
+  text-shadow: 0 2px 0 rgba(232, 185, 73, 0.55);
+  letter-spacing: 0.03em;
+}
+
+.hc-big-score {
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 34px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #43b55f 0%, #2a8a43 100%);
+  border: 3px solid #E8B949;
+  color: #ffffff;
+  font-size: clamp(30px, 4.5vw, 42px);
+  font-weight: 900;
+  box-shadow: 0 8px 22px rgba(39, 136, 65, 0.35);
+}
+
+.hc-breakdown {
+  width: min(460px, 100%);
+  border-radius: 14px;
+  border: 2px solid #c9a468;
+  background: rgba(255, 250, 238, 0.82);
+  padding: 12px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hc-break-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 15px;
+  padding: 5px 0;
+  border-bottom: 1px dashed rgba(138, 97, 46, 0.28);
+  color: #362010;
+}
+.hc-break-row:last-child {
+  border-bottom: 0;
+}
+.hc-break-row b {
+  color: #1E3F32;
+  font-size: 16px;
+}
+
+.hc-saved-note {
+  font-size: 13px;
+  color: #365a49;
+  font-weight: 600;
+}
+
+/* ============================================================================
+ * POP-UP FEEDBACK: "Correct! +10 Poin" + KILAU EMAS
+ * ============================================================================ */
+.hc-toast {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0.75);
+  z-index: 90;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  opacity: 0;
+  transition: opacity 0.18s ease, transform 0.22s cubic-bezier(0.2, 1.35, 0.4, 1);
+}
+.hc-toast.show {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.hc-toast-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 30px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #52d46a 0%, #289b44 100%);
+  border: 3px solid #f7ffea;
+  color: #ffffff;
+  font-size: clamp(22px, 3.2vw, 30px);
+  font-weight: 900;
+  box-shadow: 0 12px 32px rgba(24, 110, 46, 0.55), 0 0 28px rgba(232, 185, 73, 0.65);
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+
+.hc-toast-pts {
+  padding: 4px 18px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe793 0%, #E8B949 100%);
+  border: 2px solid #fff7d6;
+  color: #3a210c;
+  font-size: 17px;
+  font-weight: 900;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
+}
+
+.hc-sparkle {
+  position: fixed;
+  width: 12px;
+  height: 12px;
+  pointer-events: none;
+  z-index: 95;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff9d2 0%, #E8B949 55%, rgba(232, 185, 73, 0) 100%);
+  animation: hc-spark-fly 0.72s ease-out forwards;
+}
+
+/* Ghost element untuk pointer drag-and-drop */
+.hc-drag-ghost {
+  position: fixed;
+  z-index: 98;
+  pointer-events: none;
+  padding: 9px 16px;
+  border-radius: 12px;
+  border: 2.5px solid #E8B949;
+  background: linear-gradient(180deg, #1E3F32, #142c23);
+  color: #FFE49B;
+  font-size: 14px;
+  font-weight: 800;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+
+@keyframes hc-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(4px); }
+}
+
+@keyframes hc-pulse {
+  0%, 100% { transform: scale(0.95); opacity: 0.72; }
+  50% { transform: scale(1.1); opacity: 1; }
+}
+
+@keyframes hc-spark-fly {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.4);
+  }
+}
+
+/* ============================================================================
+ * RESPONSIF SMARTPHONE & TABLET (PORTRAIT + LANDSCAPE)
+ * ============================================================================ */
+@media (max-width: 720px) {
+  #heritage-game {
+    width: calc(100vw - 14px);
+    max-width: calc(100vw - 14px);
+    max-height: calc(100dvh - 14px);
+  }
+  .hc-shell {
+    max-height: calc(100dvh - 14px);
+    padding: 8px;
+    border-radius: 16px;
+  }
+  .hc-shell::before {
+    inset: 4px;
+    border-radius: 12px;
+  }
+  .hc-ribbon-wrap {
+    margin-top: 0;
+    margin-bottom: 6px;
+    padding-right: 40px;
+  }
+  .hc-ribbon {
+    width: 100%;
+    padding: 7px 14px;
+    border-radius: 11px;
+  }
+  .hc-ribbon h2 {
+    font-size: clamp(14px, 4.3vw, 19px);
+    letter-spacing: 0.04em;
+  }
+  .hc-close {
+    top: 6px;
+    right: 6px;
+    width: 38px;
+    height: 38px;
+    font-size: 17px;
+  }
+  .hc-parchment {
+    padding: 10px 10px 14px;
+    gap: 8px;
+    border-radius: 10px;
+  }
+  .hc-topbar {
+    gap: 6px;
+  }
+  .hc-steps {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .hc-step-pill {
+    padding: 3px 8px;
+    font-size: 11px;
+  }
+  .hc-score-chip {
+    padding: 4px 10px;
+    font-size: 12px;
+  }
+  .hc-score-chip b {
+    font-size: 13px;
+  }
+  .hc-sound-btn {
+    min-width: 34px;
+    height: 30px;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+  .hc-instruction {
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  .hc-subhint {
+    margin: -4px 0 2px;
+    font-size: 11.5px;
+    line-height: 1.3;
+  }
+  .hc-stage {
+    min-height: 0;
+  }
+
+  /* Babak 1 mobile */
+  .hc-match-board {
+    grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr);
+    gap: 4px;
+    padding: 2px 0;
+  }
+  .hc-match-col {
+    gap: 10px;
+  }
+  .hc-match-card {
+    padding: 7px 8px;
+    gap: 7px;
+    min-height: 62px;
+    border-radius: 11px;
+    border-width: 2px;
+  }
+  .hc-card-icon {
+    flex-basis: 34px;
+    width: 34px;
+    height: 34px;
+    border-radius: 7px;
+  }
+  .hc-card-icon svg {
+    width: 28px;
+    height: 28px;
+  }
+  .hc-card-label {
+    font-size: 12px;
+    line-height: 1.2;
+  }
+  .hc-check-badge {
+    flex-basis: 20px;
+    width: 20px;
+    height: 20px;
+    font-size: 11px;
+  }
+
+  /* Babak 2 mobile */
+  .hc-timeline-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 2px 0;
+  }
+  .hc-timeline-arrows {
+    display: none;
+  }
+  .hc-timeline-col {
+    gap: 8px;
+  }
+  .hc-section-lbl {
+    font-size: 11px;
+  }
+  .hc-tl-card,
+  .hc-tl-slot {
+    min-height: 54px;
+    padding: 8px 10px;
+    gap: 8px;
+    border-radius: 11px;
+  }
+  .hc-tl-title {
+    font-size: 13.5px;
+  }
+  .hc-tl-clue {
+    font-size: 11px;
+  }
+  .hc-slot-num {
+    flex-basis: 28px;
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+  }
+  .hc-slot-empty {
+    font-size: 12px;
+  }
+  .hc-actions-row {
+    margin-top: 10px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .hc-btn {
+    min-height: 44px;
+    padding: 9px 18px;
+    font-size: 14px;
+  }
+  .hc-btn.green-cta {
+    padding: 10px 22px;
+    font-size: 14.5px;
+  }
+
+  /* Babak 3 mobile */
+  .hc-house-layout {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 2px 0;
+  }
+  .hc-house-canvas {
+    max-height: 36dvh;
+    margin: 0 auto;
+  }
+  .hc-hotspot-tag {
+    font-size: 11px;
+  }
+  .hc-parts-col {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .hc-part-card {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    gap: 5px;
+    min-height: 68px;
+    padding: 8px 6px;
+    font-size: 12px;
+    line-height: 1.15;
+    border-radius: 11px;
+  }
+  .hc-part-card .hc-grip {
+    display: none;
+  }
+  .hc-part-icon {
+    flex-basis: 30px;
+    width: 30px;
+    height: 30px;
+  }
+  .hc-part-icon svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  /* Fakta & Layar Hasil mobile */
+  .hc-fact-bar {
+    min-height: 34px;
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+  .hc-summary {
+    gap: 8px;
+    padding: 2px 2px 4px;
+  }
+  .hc-trophy-wrap {
+    width: 68px;
+    height: 68px;
+  }
+  .hc-trophy-wrap svg {
+    width: 62px;
+    height: 62px;
+  }
+  .hc-completed-title {
+    font-size: 19px;
+  }
+  .hc-big-score {
+    padding: 7px 24px;
+    font-size: 26px;
+  }
+  .hc-breakdown {
+    padding: 9px 12px;
+    gap: 4px;
+  }
+  .hc-break-row {
+    font-size: 13.5px;
+  }
+  .hc-break-row b {
+    font-size: 14px;
+  }
+  .hc-toast-banner {
+    padding: 10px 22px;
+    font-size: 21px;
+  }
+  .hc-toast-pts {
+    font-size: 14px;
+  }
+}
+
+/* Layar smartphone sangat sempit (<= 400px) */
+@media (max-width: 400px) {
+  .hc-match-card .hc-grip {
+    display: none;
+  }
+  .hc-match-card {
+    padding: 6px;
+    gap: 5px;
+  }
+  .hc-card-icon {
+    flex-basis: 30px;
+    width: 30px;
+    height: 30px;
+  }
+  .hc-card-icon svg {
+    width: 24px;
+    height: 24px;
+  }
+  .hc-card-label {
+    font-size: 11.5px;
+  }
+  .hc-actions-row .hc-btn {
+    flex: 1 1 auto;
+  }
+}
+
+/* Smartphone landscape (layar pendek) */
+@media (max-height: 520px) {
+  #heritage-game {
+    max-height: calc(100dvh - 10px);
+  }
+  .hc-shell {
+    max-height: calc(100dvh - 10px);
+    padding: 6px;
+  }
+  .hc-ribbon-wrap {
+    margin-top: 0;
+    margin-bottom: 4px;
+  }
+  .hc-ribbon {
+    padding: 5px 16px;
+  }
+  .hc-ribbon h2 {
+    font-size: 15px;
+  }
+  .hc-close {
+    top: 5px;
+    right: 5px;
+    width: 36px;
+    height: 36px;
+    font-size: 16px;
+  }
+  .hc-parchment {
+    padding: 8px 12px 10px;
+    gap: 6px;
+  }
+  .hc-stage {
+    min-height: 0;
+  }
+  .hc-house-layout {
+    grid-template-columns: minmax(0, 1.45fr) minmax(160px, 0.85fr);
+    gap: 10px;
+  }
+  .hc-house-canvas {
+    max-height: 52dvh;
+  }
+  .hc-parts-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .hc-part-card {
+    flex-direction: row;
+    text-align: left;
+    min-height: 46px;
+    padding: 6px 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hc-match-card.wrong,
+  .hc-tl-slot.wrong,
+  .hc-hotspot.wrong,
+  .hc-trophy-glow,
+  .hc-sparkle {
+    animation: none !important;
+  }
+}
+
+/* ============================================================================
+ * NOTIFIKASI GEMBOK & UNLOCK HERITAGE CHALLENGE (KOLEKSI LANTAI 1)
+ * ============================================================================ */
+.hc-lock-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(6, 17, 15, 0.72);
+  backdrop-filter: blur(4px);
+}
+.hc-lock-backdrop.on {
+  display: flex;
+}
+
+.hc-lock-card {
+  width: min(460px, 100%);
+  border-radius: 18px;
+  padding: 10px;
+  background: linear-gradient(160deg, #5d351d 0%, #3a1f0f 100%);
+  border: 2px solid #E8B949;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.6);
+}
+
+.hc-lock-inner {
+  border-radius: 11px;
+  padding: 18px 18px 16px;
+  background: linear-gradient(180deg, #FBF2DE 0%, #F5E6C8 100%);
+  border: 1.5px solid #c9a66b;
+  color: #2b1a0e;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hc-lock-badge {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: #1E3F32;
+  border: 2.5px solid #E8B949;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  box-shadow: 0 6px 16px rgba(30, 63, 50, 0.35);
+}
+
+.hc-lock-inner h3 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 20px;
+  color: #1E3F32;
+}
+
+.hc-lock-inner p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #3f2814;
+}
+
+.hc-lock-prog-box {
+  background: rgba(30, 63, 50, 0.08);
+  border: 1px solid rgba(30, 63, 50, 0.22);
+  border-radius: 11px;
+  padding: 10px 12px;
+  text-align: left;
+}
+
+.hc-lock-prog-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #1E3F32;
+  margin-bottom: 6px;
+}
+
+.hc-lock-bar {
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(92, 62, 30, 0.2);
+  overflow: hidden;
+}
+
+.hc-lock-bar > i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #2d7d57, #E8B949);
+  transition: width 0.3s ease;
+}
+
+.hc-lock-rooms {
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #53361c;
+}
+
+.hc-unlock-banner {
+  position: fixed;
+  top: max(18px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translate(-50%, -20px);
+  z-index: 55;
+  pointer-events: none;
+  opacity: 0;
+  padding: 11px 20px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #1E3F32 0%, #142c23 100%);
+  border: 2px solid #E8B949;
+  color: #FFE49B;
+  font-size: 13.5px;
+  font-weight: 800;
+  text-align: center;
+  max-width: min(520px, 92vw);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.hc-unlock-banner.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}

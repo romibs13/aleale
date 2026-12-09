@@ -57,10 +57,22 @@
     const reveal=finished?1:s.reveal;
     for(const m of s.motifs){
       if(m.color){
-        target.save();target.clip(m.path);
-        if(m.bloom&&!finished){target.fillStyle=m.bloom.previous||CREAM;target.fillRect(0,0,W,H);const t=Math.min(1,(now-m.bloom.start)/650),r=1+(1-(1-t)**3)*220;const g=target.createRadialGradient(m.bloom.x,m.bloom.y,0,m.bloom.x,m.bloom.y,r);g.addColorStop(0,m.color);g.addColorStop(.8,m.color);g.addColorStop(1,m.color+'00');target.fillStyle=g;target.fillRect(0,0,W,H);if(t===1)m.bloom=null;}
-        else{target.fillStyle=m.color;target.fillRect(0,0,W,H);}
-        target.globalAlpha=.18;target.globalCompositeOperation='multiply';target.drawImage(fabric,0,0);target.restore();
+        target.save();
+        try{
+          target.clip(m.path);
+          if(m.bloom&&!finished){
+            target.fillStyle=m.bloom.previous||CREAM;target.fillRect(0,0,W,H);
+            const t=Math.max(0,Math.min(1,(now-m.bloom.start)/650));
+            const r=Math.max(1,1+(1-(1-t)**3)*220);
+            const g=target.createRadialGradient(m.bloom.x,m.bloom.y,0,m.bloom.x,m.bloom.y,r);
+            g.addColorStop(0,m.color);g.addColorStop(.8,m.color);g.addColorStop(1,m.color+'00');
+            target.fillStyle=g;target.fillRect(0,0,W,H);
+            if(t>=1)m.bloom=null;
+          }else{
+            target.fillStyle=m.color;target.fillRect(0,0,W,H);
+          }
+          target.globalAlpha=.18;target.globalCompositeOperation='multiply';target.drawImage(fabric,0,0);
+        }finally{target.restore();}
       }
       if(s.stage===0&&!finished){
         target.strokeStyle='#a58b6488';target.lineWidth=2;target.setLineDash([4,5]);target.stroke(m.path);target.setLineDash([]);
@@ -88,6 +100,18 @@
     }
     s.pointer=p;smoke(p.x,p.y);updateUI();
   }
+  function pickMotifAt(p){
+    const s=session;if(!s)return -1;
+    ctx.save();ctx.setTransform(1,0,0,1,0,0);
+    let idx=s.motifs.findIndex(m=>ctx.isPointInPath(m.path,p.x,p.y));
+    if(idx<0){
+      const prevW=ctx.lineWidth;ctx.lineWidth=16;
+      idx=s.motifs.findIndex(m=>ctx.isPointInStroke(m.path,p.x,p.y));
+      ctx.lineWidth=prevW;
+    }
+    ctx.restore();
+    return idx;
+  }
   function paint(index,p){const s=session,m=s.motifs[index];if(!m)return;m.bloom={previous:m.color,x:p?.x??m.points[0].x,y:p?.y??m.points[0].y+90,start:performance.now()};m.color=s.color;updateUI();}
   function clearPointer(e){if(!session)return;if(session.pointerId===e.pointerId){session.pointerId=null;session.pointer=null;}}
   function next(){const s=session;if(q('bp-next').disabled)return;
@@ -102,12 +126,12 @@
     dialog.querySelector('.bp-workspace').inert=true;
   }
   function tick(now){const s=session;if(!s)return;const dt=s.last?Math.min(.05,(now-s.last)/1000):0;s.last=now;
+    if(s.stage!==3)s.raf=requestAnimationFrame(tick);
     if(!document.hidden){
-      if(s.dipping&&s.stage===2){s.reveal=Math.min(1,(now-s.dipStart)/2400);for(let i=0;i<2;i++)smoke(40+Math.random()*400,120+Math.random()*400,true);if(s.reveal===1)result();}
+      if(s.dipping&&s.stage===2){s.reveal=Math.max(0,Math.min(1,(now-s.dipStart)/2400));for(let i=0;i<2;i++)smoke(40+Math.random()*400,120+Math.random()*400,true);if(s.reveal===1)result();}
       for(const p of s.particles){p.life-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.radius+=dt*4;}s.particles=s.particles.filter(p=>p.life>0);
       if(s.stage!==3)render(ctx,false,now);
     }
-    if(s.stage!==3)s.raf=requestAnimationFrame(tick);
   }
   function reset(){const s=session;cancelAnimationFrame(s.raf);s.stage=0;s.motifs=createMotifs();s.particles=[];s.pointer=null;s.pointerId=null;s.reveal=0;s.dipping=false;s.assisted=false;s.last=0;s.color=colors[0][1];s.colorName=colors[0][0];
     dialog.querySelectorAll('.bp-swatch').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===0)));
@@ -127,7 +151,7 @@
     listen(q('bp-next'),'click',next);listen(q('bp-replay'),'click',reset);listen(q('bp-save'),'click',save);
     listen(q('bp-assist'),'click',()=>{const m=session.motifs.find(m=>m.marked.some(v=>!v));if(m){m.marked.fill(1);session.assisted=true;updateUI();}});
     dialog.querySelectorAll('.bp-swatch').forEach(b=>listen(b,'click',()=>{session.color=b.dataset.color;session.colorName=b.title;dialog.querySelectorAll('.bp-swatch').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));updateUI();}));
-    listen(canvas,'pointerdown',e=>{if(!e.isPrimary||session.stage>1)return;e.preventDefault();const p=point(e);if(session.stage===0){session.pointerId=e.pointerId;canvas.setPointerCapture(e.pointerId);session.pointer=p;trace(p);}else{const i=session.motifs.findIndex(m=>ctx.isPointInPath(m.path,p.x,p.y));if(i>=0)paint(i,p);}});
+    listen(canvas,'pointerdown',e=>{if(!e.isPrimary||session.stage>1)return;e.preventDefault();const p=point(e);if(session.stage===0){session.pointerId=e.pointerId;try{canvas.setPointerCapture(e.pointerId);}catch(_){}session.pointer=p;trace(p);}else{const i=pickMotifAt(p);if(i>=0)paint(i,p);}});
     listen(canvas,'pointermove',e=>{if(session.stage===0&&e.pointerId===session.pointerId){e.preventDefault();trace(point(e));}});
     ['pointerup','pointercancel','lostpointercapture'].forEach(type=>listen(canvas,type,clearPointer));
     listen(canvas,'keydown',e=>{if(session.stage===1&&/^[1-6]$/.test(e.key)){e.preventDefault();paint(Number(e.key)-1);}});

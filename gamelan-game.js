@@ -514,15 +514,17 @@
       const cuff = add(new THREE.CylinderGeometry(0.125, 0.135, 0.12, 8), cuffMat, 0, 0, -0.14, arm);
       cuff.rotation.x = Math.PI / 2;
       add(new THREE.TorusGeometry(0.13, 0.015, 6, 10), goldTrim, 0, 0, -0.10, arm);
-      const forearm = add(new THREE.CylinderGeometry(0.115, 0.165, 2.35, 8), skinMain, 0, 0, -1.32, arm);
+      const forearm = add(new THREE.CylinderGeometry(0.115, 0.19, 4.6, 8), skinMain, 0, 0, -2.44, arm);
       forearm.rotation.x = Math.PI / 2;
       forearm.scale.set(1.08, 0.84, 1);
 
       const restTip = new THREE.Vector3(side * 0.92, 1.05, 1.02);
-      const shoulder = new THREE.Vector3(side * 1.95, 2.15, 3.65);
+      const baseShoulder = new THREE.Vector3(side * 1.95, 2.15, 3.65);
       return {
         side, root, wrist, arm,
-        shoulder, restTip,
+        baseShoulder,
+        shoulder: baseShoulder.clone(),
+        restTip,
         tipPos: restTip.clone(),
         targetTip: restTip.clone(),
         strikeT: 1,
@@ -563,12 +565,24 @@
     const rect = canvas.getBoundingClientRect();
     const w = Math.max(1, Math.round(rect.width)), h = Math.max(1, Math.round(rect.height));
     const aspect = w / h;
-    const fov = aspect < 1.15 ? THREE.MathUtils.clamp(45 + (1.15 - aspect) * 14, 45, 54) : 45;
+    /* Widen vertical FOV on narrow portrait phones so all 5 instruments + both POV hands fit cleanly */
+    const fov = aspect < 1.15 ? THREE.MathUtils.clamp(45 + (1.15 - aspect) * 24, 45, 62) : 45;
     const tanHalfH = Math.tan(THREE.MathUtils.degToRad(fov * 0.5)) * aspect;
-    camScale = aspect < 1.15 ? THREE.MathUtils.clamp(2.38 / (5.18 * tanHalfH), 1, 2.15) : 1;
+    camScale = aspect < 1.15 ? THREE.MathUtils.clamp(2.26 / (5.18 * tanHalfH), 1, 1.62) : 1;
     camera.fov = fov;
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
+    if (hands) {
+      const extra = Math.max(0, camScale - 1);
+      [hands.left, hands.right].forEach(hand => {
+        if (!hand || !hand.baseShoulder) return;
+        hand.shoulder.set(
+          hand.baseShoulder.x + hand.side * extra * 1.15,
+          hand.baseShoulder.y + extra * 2.1,
+          hand.baseShoulder.z + extra * 2.7
+        );
+      });
+    }
     if (scene && scene.fog) {
       scene.fog.near = 9.5 * camScale;
       scene.fog.far = 19 * camScale;
@@ -796,8 +810,8 @@
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
     const mobile = w <= 940 || h <= 560;
-    const minY = mobile ? 58 : 34;
-    const maxY = h - (mobile ? (w <= 640 ? 156 : 78) : 64);
+    const minY = mobile ? (w <= 540 ? 78 : 58) : 34;
+    const maxY = h - (mobile ? (w <= 640 ? 142 : 84) : 64);
     INSTRUMENTS.forEach((it, i) => {
       projV.set(it.label[0], it.label[1], it.label[2]).project(camera);
       const halfW = Math.min(64, Math.max(36, (tags[i].offsetWidth || 88) * 0.5));
@@ -829,11 +843,14 @@
     camKick = Math.max(0, camKick - dt * 0.55);
     const swayX = reducedMotion ? 0 : Math.sin(elapsed * 0.65) * 0.04;
     const swayY = reducedMotion ? 0 : Math.cos(elapsed * 0.9) * 0.025;
-    const tgtY = 0.24, tgtZ = -0.18;
+    const aspect = canvas.clientHeight ? canvas.clientWidth / canvas.clientHeight : 1;
+    const tgtX = aspect < 0.85 ? -0.10 : 0;
+    const tgtY = aspect < 0.85 ? 0.14 : 0.24;
+    const tgtZ = aspect < 0.85 ? -0.12 : -0.18;
     const baseCamY = tgtY + (4.15 - tgtY) * camScale;
     const baseCamZ = tgtZ + (3.22 - tgtZ) * camScale;
-    camera.position.set(swayX, baseCamY + swayY - camKick * 0.45, baseCamZ + camKick * 0.25);
-    camera.lookAt(0, tgtY, tgtZ);
+    camera.position.set(tgtX + swayX, baseCamY + swayY - camKick * 0.45, baseCamZ + camKick * 0.25);
+    camera.lookAt(tgtX, tgtY, tgtZ);
 
     /* Update instrument vibrations / gong swing */
     instMeshes.forEach(m => {
@@ -1013,6 +1030,7 @@
   );
 
   window.addEventListener('resize', () => { if (active) resize3D(); });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { if (active) resize3D(); });
   window.addEventListener('orientationchange', () => { if (active) setTimeout(() => { if (active) resize3D(); }, 180); });
 
   dialog.addEventListener('close', () => {
