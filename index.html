@@ -545,6 +545,34 @@
             margin: -8px 0 12px
         }
 
+        .cgallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 10px;
+            margin-bottom: 12px
+        }
+
+        .cgallery figure {
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 4px
+        }
+
+        .cgallery img {
+            margin-bottom: 0;
+            aspect-ratio: 4 / 3;
+            object-fit: cover;
+            border: 1px solid rgba(227, 179, 65, .35)
+        }
+
+        .cgallery figcaption {
+            font-size: 12px;
+            color: var(--gold);
+            font-weight: 700;
+            text-align: center
+        }
+
         #mapbtn {
             position: fixed;
             top: calc(max(12px, env(safe-area-inset-top)) + 88px);
@@ -1005,7 +1033,7 @@
         GN_EXTRA['Galeri Foto'] = 'Pemandu Benua Kayong';
         /* Pajangan Busana Adat Melayu (Pria & Wanita) dan Dayak (Pria & Wanita) di Lobi Lantai 1 */
         EXHIBITS.push({
-            id: 'lobi_busana', room: 'Lobi', kind: 'busana_lobi', base: false, still: true, pos: [1.1, -3.48, 0], gp: [3.65, -2.9], wide: [[-0.45, -3.48, .76], [0.32, -3.48, .76], [1.1, -3.48, .76], [1.88, -3.48, .76], [2.65, -3.48, .76]], title: 'Busana Adat Melayu & Dayak Ketapang', img: '', collection: 'Lobi Lantai 1 • Pajangan Busana Adat', illustration: true,
+            id: 'lobi_busana', room: 'Lobi', kind: 'busana_lobi', base: false, still: true, pos: [1.1, -3.48, 0], gp: [3.65, -2.9], wide: [[-0.45, -3.48, .76], [0.32, -3.48, .76], [1.1, -3.48, .76], [1.88, -3.48, .76], [2.65, -3.48, .76]], title: 'Busana Adat Melayu & Dayak Ketapang', img: 'foto/busana_melayu.jpg', imgs: [{ src: 'foto/busana_melayu.jpg', caption: 'Busana Adat Melayu Kalimantan Barat' }, { src: 'foto/busana_dayak.jpg', caption: 'Busana Adat Dayak Kalimantan Barat' }], collection: 'Lobi Lantai 1 • Pajangan Busana Adat', illustration: true,
             text: 'Di lobi lantai 1 ini dipajang empat busana adat kebanggaan masyarakat Kabupaten Ketapang, Kalimantan Barat, yang mencerminkan harmoni budaya Melayu dan Dayak.\n\n1. Busana Adat Melayu Pria: Mengenakan Baju Teluk Belanga berkerah tegak dan berkancing emas, dipadukan dengan Kain Samping tenun songket, pending emas, keris di pinggang, serta Tanjak Melayu berbros bulan bintang sebagai lambang kehormatan.\n\n2. Busana Adat Melayu Wanita: Mengenakan Baju Kurung kuning emas yang anggun, dipadukan dengan Kain Sarung Songket serta Selendang bermotif tenun khas Melayu, kalung dokoh bertingkat emas, dan hiasan kepala sunting kembang goyang emas.\n\n3. Busana Adat Dayak Pria (King Baba): Mengenakan rompi adat berwarna gelap berhias sulaman manik-manik motif sulur Aso dan pakis, kain cawat bermotif ukiran Dayak, kalung taring dan manik, gelang lengan berbulu, serta ikat kepala merah berhias bulu Burung Enggang.\n\n4. Busana Adat Dayak Wanita (King Bibinge): Mengenakan busana tradisional berhias manik-manik cerah berwarna emas, merah, dan putih, dipadukan dengan rok tenun bermotif geometris Dayak berumbai, kalung manik bertingkat, gelang kuningan, serta mahkota manik berhias bulu Enggang.'
         });
         DIALOGS.lobi_busana = ['Selamat datang di Lobi Museum Virtual Ketapang! Di etalase kaca ini dipajang empat busana adat kebanggaan masyarakat Ketapang: Melayu pria dan wanita serta Dayak pria dan wanita.', 'Di sisi kiri terdapat Busana Adat Melayu. Busana pria memakai Baju Teluk Belanga hijau zamrud, Kain Samping songket, keris, dan Tanjak Melayu emas. Busana wanita memakai Baju Kurung kuning emas, selendang dan sarung songket, kalung dokoh susun tiga, serta sunting kembang goyang emas.', 'Di sisi kanan terdapat Busana Adat Dayak. Busana pria memakai King Baba berhias manik sulur Aso, kain cawat, kalung taring, dan ikat kepala dengan bulu Burung Enggang. Busana wanita memakai King Bibinge, rok tenun manik, kalung manik bertingkat, dan mahkota manik berhias bulu Enggang.', 'Keempat busana ini menjadi pembuka perjalananmu mengenal kekayaan dan keharmonisan budaya Melayu dan Dayak di tanah Ketapang!'];
@@ -5767,8 +5795,38 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         function interact() { if (started && !open && near) { if (musicOn && !syairPlaying && !document.hidden && bgm.paused) playMusic(); if (near.act) near.act(); else talk(near) } }
         function show(e) {
             $('cpawan').style.display = ['u3', 'l3'].includes(e.id) ? 'inline-block' : 'none'; $('cpawan').onclick = () => openPawanGame(e.id); $('caleale').style.display = ['l1', 'l2', 'l3', 'l4'].includes(e.id) ? 'inline-block' : 'none'; $('caleale').onclick = () => openAlealeGame(); $('cgamelan').style.display = e.id === 'd8' ? 'inline-block' : 'none'; $('csyair').style.display = e.id === 'd2' ? 'inline-block' : 'none'; updSyairBtn(syairPlaying); $('cplay').style.display = e.id === 'd6' ? 'inline-block' : 'none'; open = true; $('ctag').textContent = e.room; $('ctitle').textContent = e.title; $('ctext').textContent = e.text;
-            $('cimg').innerHTML = e.img ? '<img class="zoomable" alt="" src="' + e.img + '"><div class="zhint">Ketuk foto untuk memperbesar</div>' : e.illustration ? '<div class="ph">' + e.collection + '<br><small>Miniatur simbolis dipajang di atas meja koleksi. Dekati pemandu untuk mendengar cerita.</small></div>' : '<div class="ph">Foto belum ditambahkan</div>';
-            if (e.img) { const im = $('cimg').querySelector('img'); im.alt = e.title; im.onclick = () => openLB(e.img, e.title, e.room) }
+            const cimg = $('cimg');
+            cimg.innerHTML = '';
+            if (Array.isArray(e.imgs) && e.imgs.length) {
+                const g = document.createElement('div');
+                g.className = 'cgallery';
+                e.imgs.forEach(item => {
+                    const fg = document.createElement('figure');
+                    const im = document.createElement('img');
+                    im.className = 'zoomable';
+                    im.src = item.src;
+                    im.alt = item.caption || e.title;
+                    im.onclick = () => openLB(item.src, item.caption || e.title, e.room);
+                    fg.appendChild(im);
+                    if (item.caption) {
+                        const cap = document.createElement('figcaption');
+                        cap.textContent = item.caption;
+                        fg.appendChild(cap);
+                    }
+                    g.appendChild(fg);
+                });
+                const zh = document.createElement('div');
+                zh.className = 'zhint';
+                zh.textContent = 'Ketuk foto untuk memperbesar';
+                cimg.append(g, zh);
+            } else if (e.img) {
+                cimg.innerHTML = '<img class="zoomable" alt="" src="' + e.img + '"><div class="zhint">Ketuk foto untuk memperbesar</div>';
+                const im = cimg.querySelector('img');
+                im.alt = e.title;
+                im.onclick = () => openLB(e.img, e.title, e.room);
+            } else {
+                cimg.innerHTML = e.illustration ? '<div class="ph">' + e.collection + '<br><small>Miniatur simbolis dipajang di atas meja koleksi. Dekati pemandu untuk mendengar cerita.</small></div>' : '<div class="ph">Foto belum ditambahkan</div>';
+            }
             $('card').classList.add('on'); seen.add(e.id); hud(); try { localStorage.setItem('ketapang-seen', JSON.stringify([...seen])) } catch (_) { }
         }
         function closeCard() { stopSyair(true); open = false; $('card').classList.remove('on') }
