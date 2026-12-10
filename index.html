@@ -251,6 +251,36 @@
             font-size: 14px
         }
 
+        #door-loading {
+            position: fixed;
+            inset: 0;
+            z-index: 26;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: radial-gradient(circle at 50% 35%, #1d4a50, #0a2326 70%);
+            color: var(--text);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .26s ease;
+            padding: 20px
+        }
+
+        #door-loading.on {
+            opacity: 1;
+            pointer-events: auto
+        }
+
+        #door-loading h2 {
+            margin: 0 0 8px;
+            font: 700 clamp(20px, 3.2vw, 28px)/1.2 Georgia, serif;
+            color: #fff6dc
+        }
+
+        #door-loading .bar i {
+            transition: width .35s cubic-bezier(.22, .61, .36, 1)
+        }
+
         #menu {
             background: linear-gradient(90deg, rgba(6, 22, 25, .9) 0%, rgba(6, 22, 25, .5) 60%, rgba(6, 22, 25, .1) 100%);
             justify-content: flex-start;
@@ -6107,17 +6137,49 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         });
         const doorFade = (() => {
             const el = document.createElement('div');
-            el.style.cssText = 'position:fixed;inset:0;background:#0a191c;opacity:0;pointer-events:none;transition:opacity .18s ease;z-index:25';
+            el.id = 'door-loading';
+            el.setAttribute('aria-live', 'polite');
+            el.innerHTML = '<div class="ldbox"><div class="orn"></div><h2 id="dltitle">Memasuki Gedung Museum</h2><p class="sub" id="dlsub">Menyiapkan ruangan pameran…</p><div class="bar"><i id="dlfill"></i></div><div class="small" id="dlmsg" style="margin-top:8px">Menyiapkan ruangan… 0%</div><div class="tip" id="dltip"></div></div>';
             document.body.appendChild(el);
-            let busy = false;
-            return fn => {
+            const titleEl = el.querySelector('#dltitle'), subEl = el.querySelector('#dlsub'), fillEl = el.querySelector('#dlfill'), msgEl = el.querySelector('#dlmsg'), tipEl = el.querySelector('#dltip');
+            const IN_TIPS = [
+                'Dekati pemandu bertanda “!” di tiap ruangan untuk mendengarkan kisah sejarah.',
+                'Ketuk bingkai foto di dinding museum untuk melihat gambar lebih jelas.',
+                'Naik tangga di lobi menuju Lantai 2 untuk menjelajahi galeri tokoh & budaya.'
+            ];
+            let busy = false, inTipIdx = 0;
+            const setProg = (pct, txt) => { fillEl.style.width = pct + '%'; msgEl.textContent = txt + ' ' + pct + '%' };
+            return (enter, fn) => {
                 if (busy) return;
                 busy = true;
-                el.style.opacity = '1';
+                const prevOpen = open;
+                open = true;
+                $('prompt').style.display = 'none';
+                if (enter) {
+                    titleEl.textContent = 'Memasuki Gedung Museum';
+                    subEl.textContent = 'Menyiapkan Lobi & Ruang Pameran Sejarah Ketapang…';
+                    tipEl.textContent = IN_TIPS[inTipIdx++ % IN_TIPS.length];
+                } else {
+                    titleEl.textContent = 'Menuju Halaman Museum';
+                    subEl.textContent = 'Menyiapkan area halaman luar dan gapura masuk…';
+                    tipEl.textContent = 'Gunakan peta di kanan atas kapan saja untuk melihat posisi dan daftar ruangan.';
+                }
+                setProg(12, 'Menyiapkan ruangan…');
+                el.classList.add('on');
+                const t0 = performance.now();
+                setTimeout(() => setProg(48, enter ? 'Memuat pencahayaan & pajangan…' : 'Menyiapkan halaman luar…'), 140);
                 setTimeout(() => {
                     fn();
-                    requestAnimationFrame(() => { el.style.opacity = '0'; setTimeout(() => { busy = false }, 200) });
-                }, 180);
+                    setProg(84, 'Menyusun tata ruang…');
+                    requestAnimationFrame(() => requestAnimationFrame(() => {
+                        setProg(100, 'Siap menjelajah!');
+                        const wait = Math.max(160, 780 - (performance.now() - t0));
+                        setTimeout(() => {
+                            el.classList.remove('on');
+                            setTimeout(() => { open = prevOpen; busy = false }, 260);
+                        }, wait);
+                    }));
+                }, 260);
             };
         })();
         const DOORS = [
@@ -6125,8 +6187,8 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
             { x: MX(0), z: MZ(5.55), y: RH, tol: 1.5, maxD: 2.1, when: () => isInside, title: '🚪 Keluar ke halaman', act: () => doorTransition(false) }
         ];
         function doorTransition(enter) {
-            for (const k in keys) keys[k] = 0; spd = 0;
-            doorFade(() => {
+            for (const k in keys) keys[k] = 0; spd = 0; jx = 0; jy = 0; look = null;
+            doorFade(enter, () => {
                 setZone(enter);
                 if (enter) { me.set(MX(0), RH, MZ(3.8)); dy = RH; face = Math.PI; yaw = 0; pitch = .28; ks = 1 }
                 else { me.set(MX(0), RH, MZ(7.9)); dy = RH; face = 0; yaw = Math.PI; pitch = .25; ks = 1 }
