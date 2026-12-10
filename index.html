@@ -5797,23 +5797,24 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         joy.addEventListener('pointermove', e => { if (e.pointerId == jid) jmove(e) });
         ['pointerup', 'pointercancel'].forEach(t => joy.addEventListener(t, () => { jid = null; jx = jy = 0; knob.style.transform = '' }));
 
-        /* koleksi */
+        /* koleksi (Lantai 1 & Lantai 2 terpisah untuk gerbang Heritage Challenge masing-masing lantai) */
         const FLOOR1_EXHIBITS = EXHIBITS.filter(e => !e.pos || e.pos[2] < 2);
+        const FLOOR2_EXHIBITS = EXHIBITS.filter(e => e.pos && e.pos[2] >= 2);
         let heritageReady = false;
         let seen = new Set(); try { seen = new Set(JSON.parse(localStorage.getItem('ketapang-seen') || '[]')) } catch (_) { }
-        function getFloor1Progress() {
+        function getFloorProgress(exhibits) {
             let done = 0;
             const remainingByRoom = {};
-            for (const ex of FLOOR1_EXHIBITS) {
+            for (const ex of exhibits) {
                 if (seen.has(ex.id)) done++;
                 else remainingByRoom[ex.room] = (remainingByRoom[ex.room] || 0) + 1;
             }
             return {
                 done,
-                total: FLOOR1_EXHIBITS.length,
-                remaining: FLOOR1_EXHIBITS.length - done,
+                total: exhibits.length,
+                remaining: exhibits.length - done,
                 remainingByRoom,
-                unlocked: done >= FLOOR1_EXHIBITS.length
+                unlocked: done >= exhibits.length
             };
         }
         function hud() {
@@ -6198,30 +6199,85 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         const STAIRS = [{ x: MX(-4.2), z: MZ(-3.2), y: RH, tol: .8, title: 'Naik ke lantai 2', act: () => { me.set(MX(5.1), FL + RH, MZ(-4.8)); dy = FL + RH; face = Math.PI / 2 } },
         { x: MX(5.1), z: MZ(-3.2), y: FL + RH, tol: .8, title: 'Turun ke lantai 1', act: () => { me.set(MX(-5), RH, MZ(-3.4)); dy = RH; face = -Math.PI / 2 } }];
 
-        /* ===== BUKU TERBANG KUNO: HERITAGE CHALLENGE =====
-           Diposisikan di sudut kosong Lobi (antara pintu ganda kayu & gerbang "Legenda Ale-Ale", dekat lukisan dinding Foto 2).
-           Ubah localX / localZ (koordinat denah Lobi x ∈ [-6, 6], z ∈ [-6, 6]) atau (x, y, z) dunia agar mudah digeser. */
-        const HERITAGE_BOOK_POS = {
-            localX: -4.15,        // Sisi kiri Lobi (dekat dinding Foto 2 & gerbang Legenda Ale-Ale)
-            localZ: 4.35,         // Sisi depan Lobi (dekat pintu ganda kayu)
-            x: MX(-4.15),         // Koordinat dunia X (meter)
-            y: RH,                // Koordinat dunia Y = permukaan lantai Lobi (1.2 m)
-            z: MZ(4.35)           // Koordinat dunia Z (meter)
-        };
-        const initialFloor1 = getFloor1Progress();
-        const flyingBook = typeof FlyingBookProp === 'function'
-            ? new FlyingBookProp(THREE, {
-                position: { x: HERITAGE_BOOK_POS.x, y: HERITAGE_BOOK_POS.y, z: HERITAGE_BOOK_POS.z },
-                rotationY: Math.PI * 0.72,  // Menghadap diagonal ke arah pemain di Lobi
-                hoverHeight: 1.4,           // Ketinggian melayang buku dari lantai (meter)
-                proximityRadius: 2.75,      // Radius lingkaran interaksi proximity (meter)
-                locked: !initialFloor1.unlocked,
-                doneCount: initialFloor1.done,
-                totalCount: initialFloor1.total,
-                glbUrl: null                // Isi path file .glb (mis. 'model/buku_kuno.glb') jika ingin mengganti mesh prosedural
-            }).addTo(INTERIOR)
-            : null;
-        if (flyingBook) obstacles.push([HERITAGE_BOOK_POS.x, HERITAGE_BOOK_POS.z, RH, .58]);
+        /* ===== BUKU TERBANG KUNO: HERITAGE CHALLENGE (LANTAI 1 & LANTAI 2) =====
+           Ubah localX / localZ pada masing-masing entri untuk menggeser posisi buku di lantai terkait. */
+        const HERITAGE_BOOK_SPECS = [
+            {
+                id: 'heritage_challenge_f1',
+                floorIdx: 0,
+                floorLabel: 'Lantai 1',
+                locationName: 'Lobi',
+                localX: -4.15,        // Sudut Lobi (antara pintu ganda & gerbang Legenda Ale-Ale)
+                localZ: 4.35,
+                x: MX(-4.15),
+                y: RH,
+                z: MZ(4.35),
+                rotationY: Math.PI * 0.72,
+                exhibits: FLOOR1_EXHIBITS,
+                title: 'HERITAGE CHALLENGE',
+                subtitle: 'Bekesah Sejarah',
+                storageKey: 'ketapang-heritage-progress',
+                getQuizData: () => window.heritageQuizData
+            },
+            {
+                id: 'heritage_challenge_f2',
+                floorIdx: 1,
+                floorLabel: 'Lantai 2',
+                locationName: 'Galeri Lantai 2',
+                localX: 3.10,         // Di depan pagar sudut kanan tangga Lantai 2 (Galeri Lantai 2)
+                localZ: -2.95,
+                x: MX(3.10),
+                y: RH + FL,
+                z: MZ(-2.95),
+                rotationY: -Math.PI * 0.08,
+                exhibits: FLOOR2_EXHIBITS,
+                title: 'HERITAGE CHALLENGE',
+                subtitle: 'Bekesah Sejarah • Lt. 2',
+                storageKey: 'ketapang-heritage-f2-progress',
+                getQuizData: () => window.heritageQuizDataFloor2
+            }
+        ];
+
+        const HERITAGE_BOOKS = HERITAGE_BOOK_SPECS.map(spec => {
+            const initProg = getFloorProgress(spec.exhibits);
+            const prop = typeof FlyingBookProp === 'function'
+                ? new FlyingBookProp(THREE, {
+                    position: { x: spec.x, y: spec.y, z: spec.z },
+                    rotationY: spec.rotationY,
+                    hoverHeight: 1.4,
+                    proximityRadius: 2.75,
+                    title: spec.title,
+                    subtitle: spec.subtitle,
+                    floorLabel: spec.floorLabel,
+                    locked: !initProg.unlocked,
+                    doneCount: initProg.done,
+                    totalCount: initProg.total,
+                    glbUrl: null
+                }).addTo(INTERIOR)
+                : null;
+            if (prop) obstacles.push([spec.x, spec.z, spec.y, .58]);
+            const entry = {
+                spec,
+                prop,
+                lastUnlocked: initProg.unlocked,
+                trigger: null
+            };
+            entry.trigger = {
+                id: spec.id,
+                x: spec.x,
+                z: spec.z,
+                y: spec.y,
+                tol: 2.2,
+                maxD: 2.75,
+                priority: true,
+                when: () => isInside && ((me.y > RH + 2 ? 1 : 0) === spec.floorIdx),
+                title: initProg.unlocked
+                    ? '[E] Mulai Tantangan'
+                    : `🔒 [E] Terkunci (${spec.floorLabel}: ${initProg.done}/${initProg.total})`,
+                act: () => openHeritageGameModal(entry)
+            };
+            return entry;
+        });
 
         /* Modal notifikasi saat buku masih terkunci & banner saat baru terbuka */
         const hcLockEl = document.createElement('div');
@@ -6235,10 +6291,10 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
                 <div class="hc-lock-inner">
                     <div class="hc-lock-badge" aria-hidden="true">🔒</div>
                     <h3 id="hc-lock-title">Heritage Challenge Terkunci</h3>
-                    <p>Selesaikan atau baca semua koleksi di <b>Lantai 1</b> terlebih dahulu untuk membuka segel Buku Terbang Kuno ini.</p>
+                    <p id="hc-lock-desc">Selesaikan atau baca semua koleksi di <b>Lantai 1</b> terlebih dahulu untuk membuka segel Buku Terbang Kuno ini.</p>
                     <div class="hc-lock-prog-box">
                         <div class="hc-lock-prog-head">
-                            <span>Progres Koleksi Lantai 1</span>
+                            <span id="hc-lock-prog-lbl">Progres Koleksi Lantai 1</span>
                             <span id="hc-lock-count">0 / 22</span>
                         </div>
                         <div class="hc-lock-bar"><i id="hc-lock-fill" style="width:0%"></i></div>
@@ -6253,12 +6309,10 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         const hcUnlockBanner = document.createElement('div');
         hcUnlockBanner.className = 'hc-unlock-banner';
         hcUnlockBanner.setAttribute('role', 'status');
-        hcUnlockBanner.textContent = '🔓 Segel terbuka! Semua koleksi Lantai 1 selesai — kunjungi Buku Terbang di Lobi.';
         document.body.appendChild(hcUnlockBanner);
 
         let hcLockPrevOpen = false;
         let hcUnlockToastTimer = null;
-        let lastHeritageUnlocked = initialFloor1.unlocked;
 
         function closeHeritageLockNotice() {
             if (!hcLockEl.classList.contains('on')) return;
@@ -6268,63 +6322,82 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         $('hc-lock-ok').onclick = closeHeritageLockNotice;
         hcLockEl.addEventListener('click', e => { if (e.target === hcLockEl) closeHeritageLockNotice(); });
 
-        function showHeritageLockNotice(prog) {
+        function showHeritageLockNotice(spec, prog) {
             if (hcLockEl.classList.contains('on')) return;
             hcLockPrevOpen = open;
             open = true;
             for (const k in keys) keys[k] = 0;
             spd = 0; jx = 0; jy = 0; look = null;
+            $('hc-lock-title').textContent = `Heritage Challenge ${spec.floorLabel} Terkunci`;
+            $('hc-lock-desc').innerHTML = `Selesaikan atau baca semua koleksi di <b>${spec.floorLabel}</b> terlebih dahulu untuk membuka segel Buku Terbang Kuno ini.`;
+            $('hc-lock-prog-lbl').textContent = `Progres Koleksi ${spec.floorLabel}`;
             $('hc-lock-count').textContent = `${prog.done} / ${prog.total}`;
             $('hc-lock-fill').style.width = `${Math.round((prog.done / Math.max(1, prog.total)) * 100)}%`;
+            $('hc-lock-ok').textContent = `Jelajahi ${spec.floorLabel}`;
             const roomEntries = Object.entries(prog.remainingByRoom);
             $('hc-lock-rooms').innerHTML = roomEntries.length
                 ? `<b>Belum selesai (${prog.remaining} koleksi):</b> ` + roomEntries.map(([r, n]) => `${r} (${n})`).join(' · ')
-                : 'Semua koleksi Lantai 1 sudah selesai!';
+                : `Semua koleksi ${spec.floorLabel} sudah selesai!`;
             hcLockEl.classList.add('on');
             $('hc-lock-ok').focus({ preventScroll: true });
         }
 
-        function updateHeritageHUD(prog) {
-            const p = prog || (typeof window.getHeritageProgress === 'function' ? window.getHeritageProgress() : null);
-            const f1 = getFloor1Progress();
+        function currentHeritageEntry() {
+            const fIdx = (typeof me !== 'undefined' && me.y > RH + 2) ? 1 : 0;
+            return HERITAGE_BOOKS[fIdx] || HERITAGE_BOOKS[0];
+        }
+
+        function updateHeritageHUD() {
+            const entry = currentHeritageEntry();
+            if (!entry) return;
+            const { spec } = entry;
+            const p = typeof window.getHeritageProgress === 'function' ? window.getHeritageProgress(spec.storageKey) : null;
+            const fProg = getFloorProgress(spec.exhibits);
             const row = $('heritage-hud'), lbl = $('hlbl'), val = $('hpts');
             if (!row || !lbl || !val) return;
             row.style.display = 'block';
-            if (!f1.unlocked) {
-                lbl.textContent = 'Buku Terbang: ';
-                val.textContent = `🔒 ${f1.done}/${f1.total}`;
+            const shortLt = spec.floorIdx === 1 ? 'Lt.2' : 'Lt.1';
+            if (!fProg.unlocked) {
+                lbl.textContent = `Buku ${shortLt}: `;
+                val.textContent = `🔒 ${fProg.done}/${fProg.total}`;
             } else if (p && typeof p.bestScore === 'number' && p.bestScore > 0) {
-                lbl.textContent = 'Wawasan: ';
+                lbl.textContent = `Wawasan ${shortLt}: `;
                 val.textContent = `${p.bestScore}/100`;
             } else {
-                lbl.textContent = 'Buku Terbang: ';
+                lbl.textContent = `Buku ${shortLt}: `;
                 val.textContent = '🔓 Terbuka!';
             }
         }
 
         function syncHeritageLock(notifyOnUnlock = false) {
             if (!heritageReady) return;
-            const f1 = getFloor1Progress();
-            if (flyingBook) flyingBook.setLockState(!f1.unlocked, f1.done, f1.total);
-            HERITAGE_TRIGGER.title = f1.unlocked
-                ? '[E] Mulai Tantangan'
-                : `🔒 [E] Terkunci (Lantai 1: ${f1.done}/${f1.total})`;
-            updateHeritageHUD();
-            if (notifyOnUnlock && started && !lastHeritageUnlocked && f1.unlocked) {
-                clearTimeout(hcUnlockToastTimer);
-                hcUnlockBanner.classList.add('on');
-                hcUnlockToastTimer = setTimeout(() => hcUnlockBanner.classList.remove('on'), 5200);
+            for (const entry of HERITAGE_BOOKS) {
+                const { spec, prop, trigger } = entry;
+                const fProg = getFloorProgress(spec.exhibits);
+                if (prop) prop.setLockState(!fProg.unlocked, fProg.done, fProg.total);
+                trigger.title = fProg.unlocked
+                    ? '[E] Mulai Tantangan'
+                    : `🔒 [E] Terkunci (${spec.floorLabel}: ${fProg.done}/${fProg.total})`;
+                if (notifyOnUnlock && started && !entry.lastUnlocked && fProg.unlocked) {
+                    clearTimeout(hcUnlockToastTimer);
+                    hcUnlockBanner.textContent = `🔓 Segel ${spec.floorLabel} terbuka! Semua koleksi ${spec.floorLabel} selesai — kunjungi Buku Terbang di ${spec.locationName}.`;
+                    hcUnlockBanner.classList.add('on');
+                    hcUnlockToastTimer = setTimeout(() => hcUnlockBanner.classList.remove('on'), 5200);
+                }
+                entry.lastUnlocked = fProg.unlocked;
             }
-            lastHeritageUnlocked = f1.unlocked;
+            updateHeritageHUD();
         }
 
-        window.addEventListener('heritage:progress', e => { if (heritageReady) updateHeritageHUD(e.detail); });
+        window.addEventListener('heritage:progress', () => { if (heritageReady) updateHeritageHUD(); });
         addEventListener('load', () => syncHeritageLock(false));
 
-        function openHeritageGameModal() {
-            const f1 = getFloor1Progress();
-            if (!f1.unlocked) {
-                showHeritageLockNotice(f1);
+        function openHeritageGameModal(entry = currentHeritageEntry()) {
+            if (!entry) return;
+            const { spec } = entry;
+            const fProg = getFloorProgress(spec.exhibits);
+            if (!fProg.unlocked) {
+                showHeritageLockNotice(spec, fProg);
                 return;
             }
             if (typeof window.openHeritageChallenge !== 'function') return;
@@ -6337,6 +6410,7 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
             stopVoice();
             stopSyair(false);
             window.openHeritageChallenge({
+                quizData: spec.getQuizData(),
                 onClose: () => {
                     open = prevOpen;
                     for (const k in keys) keys[k] = 0;
@@ -6346,28 +6420,16 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
             });
         }
 
-        const HERITAGE_TRIGGER = {
-            id: 'heritage_challenge',
-            x: HERITAGE_BOOK_POS.x,
-            z: HERITAGE_BOOK_POS.z,
-            y: RH,
-            tol: 2.2,
-            maxD: 2.75,
-            priority: true,
-            when: () => isInside,
-            title: initialFloor1.unlocked ? '[E] Mulai Tantangan' : `🔒 [E] Terkunci (Lantai 1: ${initialFloor1.done}/${initialFloor1.total})`,
-            act: openHeritageGameModal
-        };
         heritageReady = true;
         syncHeritageLock(false);
-        const ALL = EXHIBITS.concat(STAIRS, DOORS, [HERITAGE_TRIGGER]);
+        const ALL = EXHIBITS.concat(STAIRS, DOORS, HERITAGE_BOOKS.map(b => b.trigger));
         const inB = (x, z) => x > MX(-18.3) && x < MX(18.3) && z > MZ(-18.3) && z < MZ(6.3);
         const CRECT = [[-5.75, 5.75, -5.75, 5.75], [-17.75, -6.25, -5.75, 5.75], [6.25, 17.75, -5.75, 5.75], [-6.25, -5.75, -1.35, 1.35], [5.75, 6.25, -1.35, 1.35]];
         [[-17.8, -10.9], [-10.7, -3.7], [-3.5, 3.5], [3.7, 10.7], [10.9, 17.8]].forEach(r => CRECT.push([r[0], r[1], -17.8, -6.2]));
         [-10.8, -3.6, 3.6, 10.8].forEach(x => CRECT.push([x - .4, x + .4, -13.3, -10.7])); CRECT.push([-15.8, -13, -6.4, -5.6], [13, 15.8, -6.4, -5.6]);
         CRECT.forEach(r => { r[0] = MX(r[0]); r[1] = MX(r[1]); r[2] = MZ(r[2]); r[3] = MZ(r[3]) });
         const camOk = (x, z) => !inB(x, z) || (me.y > RH + 2 ? (x > MX(-17.8) && x < MX(17.8) && z > MZ(-17.8) && z < MZ(5.8)) : CRECT.some(r => x > r[0] && x < r[1] && z > r[2] && z < r[3]));
-        let lastDlgFrame = 0, lastNearId = null, qLast = 0, qFrames = 0, qMs = 0;
+        let lastDlgFrame = 0, lastNearId = null, lastHudFloor = -1, qLast = 0, qFrames = 0, qMs = 0;
         function applyQuality() {
             resize();
             if (typeof sun !== 'undefined' && sun) sun.castShadow = shadowsOn && perfTier < 2;
@@ -6428,11 +6490,18 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
             let cy = dy + 1.3 + Math.sin(pitch) * D * ks; if (inB(cx, cz)) cy = Math.min(cy, dy + 3.5);
             cam.position.set(cx, cy, cz); cam.lookAt(me.x, dy + 1.3, me.z);
             near = null; let best = 2.8; if (started) ALL.forEach(e => { if (e.when ? !e.when() : !isInside) return; const d = Math.hypot(me.x - e.x, me.z - e.z); if (d < Math.min(best, e.maxD || best) && Math.abs(me.y - e.y) < (e.tol || 2.5)) { best = d; near = e } });
-            if (started && isInside && flyingBook && flyingBook.isNear && flyingBook.distance <= HERITAGE_TRIGGER.maxD && Math.abs(me.y - RH) < 2.2) { near = HERITAGE_TRIGGER }
+            if (started && isInside) {
+                const curF = me.y > RH + 2 ? 1 : 0;
+                if (curF !== lastHudFloor) { lastHudFloor = curF; updateHeritageHUD(); }
+                const activeBook = HERITAGE_BOOKS[curF];
+                if (activeBook && activeBook.prop && activeBook.prop.isNear && activeBook.prop.distance <= activeBook.trigger.maxD && Math.abs(me.y - activeBook.spec.y) < 2.2) {
+                    near = activeBook.trigger;
+                }
+            }
             if (near && near.id && !near.act && near.id !== lastNearId) { lastNearId = near.id; preloadClip(near.id + '_1') } else if (!near) lastNearId = null;
             const pb = $('prompt'); pb.style.display = near && !open ? 'block' : 'none'; if (near) pb.textContent = (near.act ? '' : 'Bicara dengan pemandu: ') + near.title;
             if (isInside) {
-                if (flyingBook) flyingBook.update(t, dt, me, started && !open);
+                HERITAGE_BOOKS.forEach(b => { if (b.prop) b.prop.update(t, dt, me, started && !open); });
                 if (dlgOpen) {
                     if (dE && dE.gd) { anim(dE.gd, t + dE.gx, 0, 0, 2, dt); if (dE.bub) dE.bub.visible = false }
                 } else {
@@ -6489,10 +6558,11 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
             cv.addEventListener('pointerdown', e => { tap = { x: e.clientX, y: e.clientY, t: performance.now() } });
             cv.addEventListener('pointerup', e => {
                 if (!tap || !started || open || !isInside) return; const ok = Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 8 && performance.now() - tap.t < 500; tap = null; if (!ok) return;
-                if (flyingBook && flyingBook.clickableMeshes.length) {
+                const curBook = currentHeritageEntry();
+                if (curBook && curBook.prop && curBook.prop.clickableMeshes.length) {
                     v2.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); rc.setFromCamera(v2, cam);
-                    const bh = rc.intersectObjects(flyingBook.clickableMeshes, false)[0];
-                    if (bh && Math.hypot(me.x - HERITAGE_BOOK_POS.x, me.z - HERITAGE_BOOK_POS.z) < 5.5) { openHeritageGameModal(); return }
+                    const bh = rc.intersectObjects(curBook.prop.clickableMeshes, false)[0];
+                    if (bh && Math.hypot(me.x - curBook.spec.x, me.z - curBook.spec.z) < 5.5) { openHeritageGameModal(curBook); return }
                 }
                 if (!PHOTO_HITS.length) return;
                 const h = hit(e); if (h) { const p = h.object.userData.photo; openLB(p.src, 'Foto ' + p.n, p.room) }
@@ -6529,9 +6599,10 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
             if (floor == 0 && full) { x.fillStyle = '#e6f0ee'; x.font = fs * d + 'px system-ui,sans-serif'; x.textAlign = 'center'; x.fillText('Teras', X(0), Z(7.05)); x.fillStyle = '#cfe8cf'; x.fillText('Halaman museum · pintu masuk ↑', X(0), Z(10.8)) }
             const dot = (lx, lz, col, r, sq) => { x.fillStyle = col; x.strokeStyle = '#0a2326'; x.lineWidth = 1.5 * d; x.beginPath(); if (sq) x.rect(X(lx) - r * d, Z(lz) - r * d, 2 * r * d, 2 * r * d); else x.arc(X(lx), Z(lz), r * d, 0, 7); x.fill(); x.stroke() };
             PHOTO_SPOTS.filter(p => p.floor == floor).forEach(p => dot(p.lx, p.lz, '#cfd8dc', full ? 3.5 : 2.5, 1));
-            if (floor == 0 && flyingBook) {
-                dot(HERITAGE_BOOK_POS.localX, HERITAGE_BOOK_POS.localZ, '#ffdf6b', full ? 6.5 : 4.5);
-                if (full) { x.fillStyle = '#ffe588'; x.font = 'bold ' + (fs * .78) * d + 'px system-ui,sans-serif'; x.textAlign = 'center'; x.fillText('Heritage', X(HERITAGE_BOOK_POS.localX), Z(HERITAGE_BOOK_POS.localZ) - 10 * d) }
+            const floorBook = HERITAGE_BOOKS.find(b => b.spec.floorIdx === floor);
+            if (floorBook && floorBook.prop) {
+                dot(floorBook.spec.localX, floorBook.spec.localZ, '#ffdf6b', full ? 6.5 : 4.5);
+                if (full) { x.fillStyle = '#ffe588'; x.font = 'bold ' + (fs * .78) * d + 'px system-ui,sans-serif'; x.textAlign = 'center'; x.fillText('Heritage', X(floorBook.spec.localX), Z(floorBook.spec.localZ) - 10 * d) }
             }
             EXHIBITS.forEach(e => { if ((e.y > RH + 2 ? 1 : 0) == floor && e.lx != null) dot(e.lx, e.lz, '#e3b341', full ? 5 : 3.5) });
             STAIRS.forEach((t, i) => { if ((t.y > RH + 2 ? 1 : 0) != floor) return; const [a, b] = toL(t.x, t.z); dot(a, b, '#7fd6c8', full ? 6 : 4, 1); if (full) { x.fillStyle = '#7fd6c8'; x.font = 'bold ' + (fs * .85) * d + 'px system-ui,sans-serif'; x.textAlign = 'center'; x.fillText(i ? 'Tangga turun' : 'Tangga naik', X(a), Z(b) + 12 * d + fs * d * .4) } });
@@ -6585,7 +6656,7 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         $('sVol').oninput = e => { MV = +e.target.value; bgm.volume = bgmTargetVol(); saveSet() };
         $('sClear').onclick = () => {
             if (!confirm('Hapus nama, asal, dan progres koleksi dari perangkat ini?')) return;
-            try { localStorage.removeItem('ketapang-visitor'); localStorage.removeItem('ketapang-seen'); localStorage.removeItem('ketapang-heritage-progress') } catch (_) { }
+            try { localStorage.removeItem('ketapang-visitor'); localStorage.removeItem('ketapang-seen'); localStorage.removeItem('ketapang-heritage-progress'); localStorage.removeItem('ketapang-heritage-f2-progress') } catch (_) { }
             seen.clear(); hud(); updateHeritageHUD(null); greeted.clear(); PL.nama = ''; PL.asal = ''; $('inNama').value = ''; $('inAsal').value = ''; alert('Data sudah dihapus dari perangkat ini.')
         };
         const TIPS = ['Dekati pemandu yang bertanda “!” untuk mendengar ceritanya.', 'Naik tangga di lobi untuk menuju galeri lantai 2.', 'Joystick di kiri bawah untuk berjalan (HP), atau W A S D di komputer.', 'Nyalakan suara agar pemandu bisa bercerita.'];

@@ -69,6 +69,60 @@
       <rect x="13" y="10" width="10" height="17" fill="#7a4522" stroke="#4b2912" stroke-width="1.5"/>
       <rect x="8" y="27" width="20" height="4" rx="1.5" fill="#E8B949" stroke="#4b2912" stroke-width="1.5"/>
     </svg>`,
+    forest: `<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <rect width="64" height="64" rx="10" fill="#dff0df"/>
+      <polygon points="20,42 32,12 44,42" fill="#1E3F32" stroke="#10251d" stroke-width="2"/>
+      <polygon points="10,46 21,22 32,46" fill="#2f6b47" stroke="#10251d" stroke-width="2"/>
+      <polygon points="32,46 43,22 54,46" fill="#2f6b47" stroke="#10251d" stroke-width="2"/>
+      <rect x="29" y="42" width="6" height="12" fill="#6b3e1f"/>
+      <rect x="18" y="46" width="5" height="8" fill="#6b3e1f"/>
+      <rect x="41" y="46" width="5" height="8" fill="#6b3e1f"/>
+    </svg>`,
+    orangutan: `<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <circle cx="32" cy="32" r="24" fill="#e8f2dc"/>
+      <circle cx="32" cy="34" r="17" fill="#a84a20" stroke="#4f200b" stroke-width="2"/>
+      <ellipse cx="32" cy="36" rx="11" ry="10" fill="#d88652"/>
+      <circle cx="27" cy="32" r="2.2" fill="#241309"/><circle cx="37" cy="32" r="2.2" fill="#241309"/>
+      <path d="M27 40 Q32 43 37 40" stroke="#4f200b" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="16" cy="32" r="4" fill="#a84a20" stroke="#4f200b" stroke-width="1.8"/>
+      <circle cx="48" cy="32" r="4" fill="#a84a20" stroke="#4f200b" stroke-width="1.8"/>
+    </svg>`,
+    tengkuyung: `<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <rect width="64" height="64" rx="10" fill="#f7ebd2"/>
+      <path d="M12 40 H52" stroke="#6c3c1b" stroke-width="4" stroke-linecap="round"/>
+      <path d="M20 44 C18 32, 26 24, 33 28 C38 31, 37 39, 31 41 C27 42, 24 38, 26 35" fill="#d4a35a" stroke="#533114" stroke-width="2" stroke-linecap="round"/>
+      <path d="M38 44 C37 35, 43 28, 49 32 C53 34, 52 40, 47 42" fill="#c78d42" stroke="#533114" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="32" cy="18" r="5" fill="#E8B949" stroke="#533114" stroke-width="1.8"/>
+    </svg>`,
+    trophy_badge: `<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <circle cx="32" cy="27" r="16" fill="#E8B949" stroke="#7d4f11" stroke-width="2.5"/>
+      <path d="M25 40 L21 55 L32 49 L43 55 L39 40" fill="#1E3F32" stroke="#10271e" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M32 18 L34.6 23.6 L40.8 24.4 L36.2 28.7 L37.4 34.8 L32 31.8 L26.6 34.8 L27.8 28.7 L23.2 24.4 L29.4 23.6 Z" fill="#fff7d4"/>
+    </svg>`,
+    sacred_herb: `<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+      <rect width="64" height="64" rx="10" fill="#f3e2c4"/>
+      <path d="M18 38 H46 L42 50 H22 Z" fill="#7c4723" stroke="#3b1d0b" stroke-width="2"/>
+      <path d="M32 38 V16 M32 28 C23 26, 20 20, 22 14 C28 16, 31 21, 32 28 Z M32 25 C41 23, 44 17, 42 11 C36 13, 33 18, 32 25 Z" fill="#2e7d53" stroke="#16422b" stroke-width="2"/>
+      <circle cx="20" cy="24" r="2.2" fill="#E8B949"/><circle cx="44" cy="21" r="2.2" fill="#E8B949"/>
+    </svg>`,
+    shingle_roof: `<svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+      <polygon points="3,24 10,11 26,11 33,24" fill="#6f371b" stroke="#36180a" stroke-width="2" stroke-linejoin="round"/>
+      <line x1="6" y1="19" x2="30" y2="19" stroke="#E8B949" stroke-width="1.6"/>
+      <line x1="9" y1="14" x2="27" y2="14" stroke="#E8B949" stroke-width="1.4"/>
+    </svg>`,
+    veranda: `<svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+      <rect x="4" y="13" width="28" height="14" rx="2" fill="#9a6434" stroke="#3c1d0c" stroke-width="2"/>
+      <line x1="4" y1="22" x2="32" y2="22" stroke="#E8B949" stroke-width="2"/>
+      <line x1="10" y1="14" x2="10" y2="27" stroke="#3c1d0c" stroke-width="2"/>
+      <line x1="18" y1="14" x2="18" y2="27" stroke="#3c1d0c" stroke-width="2"/>
+      <line x1="26" y1="14" x2="26" y2="27" stroke="#3c1d0c" stroke-width="2"/>
+    </svg>`,
+    stilt_pillar: `<svg viewBox="0 0 36 36" fill="none" aria-hidden="true">
+      <line x1="5" y1="11" x2="31" y2="11" stroke="#3c1d0c" stroke-width="3"/>
+      <rect x="8" y="11" width="5" height="19" fill="#6b3c1d" stroke="#361b0b" stroke-width="1.4"/>
+      <rect x="16" y="11" width="5" height="19" fill="#6b3c1d" stroke="#361b0b" stroke-width="1.4"/>
+      <rect x="24" y="11" width="5" height="19" fill="#6b3c1d" stroke="#361b0b" stroke-width="1.4"/>
+    </svg>`,
     trophy: `<svg viewBox="0 0 96 96" fill="none" aria-hidden="true">
       <path d="M26 20 H70 V38 C70 53, 60 63, 48 63 C36 63, 26 53, 26 38 Z" fill="url(#hcGoldGrad)" stroke="#7a4c0c" stroke-width="3.5"/>
       <path d="M26 26 H15 C15 41, 21 48, 28 48" stroke="#c78d1d" stroke-width="5" stroke-linecap="round"/>
@@ -159,6 +213,77 @@
         <path d="M174 222 L104 330 M228 222 L162 330" stroke="#633519" stroke-width="6" stroke-linecap="round"/>
         <line x1="106" y1="330" x2="106" y2="356" stroke="#48230e" stroke-width="5"/>
         <line x1="162" y1="330" x2="162" y2="356" stroke="#48230e" stroke-width="5"/>
+      </g>
+    </svg>
+  `;
+
+  /* ===== ILUSTRASI SVG RUMAH PANJANG (BETANG) DAYAK (BABAK 3 LANTAI 2) ===== */
+  const LONGHOUSE_ILLUSTRATION_SVG = `
+    <svg class="hc-house-svg" viewBox="0 0 640 400" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Ilustrasi Rumah Panjang Masyarakat Dayak">
+      <defs>
+        <linearGradient id="hcLongRoof" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#5e2d17"/>
+          <stop offset="100%" stop-color="#3b1b0c"/>
+        </linearGradient>
+        <linearGradient id="hcLongBody" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#a86d39"/>
+          <stop offset="100%" stop-color="#764721"/>
+        </linearGradient>
+      </defs>
+      <ellipse cx="320" cy="364" rx="280" ry="18" fill="rgba(78,48,18,0.22)"/>
+
+      <!-- Deretan Tiang Panggung Tinggi Rumah Panjang -->
+      <g stroke="#2d1508" stroke-width="3">
+        <rect x="86" y="256" width="16" height="104" fill="#63371b"/>
+        <rect x="150" y="256" width="16" height="104" fill="#63371b"/>
+        <rect x="216" y="256" width="16" height="104" fill="#63371b"/>
+        <rect x="282" y="256" width="16" height="104" fill="#63371b"/>
+        <rect x="348" y="256" width="16" height="104" fill="#63371b"/>
+        <rect x="414" y="256" width="16" height="104" fill="#63371b"/>
+        <rect x="480" y="256" width="16" height="104" fill="#63371b"/>
+        <rect x="542" y="256" width="16" height="104" fill="#63371b"/>
+        <rect x="80" y="286" width="484" height="9" fill="#4c2812"/>
+        <rect x="80" y="330" width="484" height="8" fill="#4c2812"/>
+      </g>
+
+      <!-- Badan Rumah Panjang Memanjang -->
+      <rect x="74" y="156" width="494" height="102" rx="3" fill="url(#hcLongBody)" stroke="#35190a" stroke-width="3.5"/>
+      <!-- Serambi Bersama & Pagar Kayu di Bagian Kiri-Tengah -->
+      <rect x="80" y="182" width="236" height="74" fill="#8b5528" stroke="#35190a" stroke-width="2.5"/>
+      <rect x="80" y="226" width="236" height="30" fill="#5e3318" stroke="#35190a" stroke-width="2.5"/>
+      <g stroke="#2f1709" stroke-width="2.5">
+        <line x1="110" y1="226" x2="110" y2="256"/><line x1="142" y1="226" x2="142" y2="256"/>
+        <line x1="174" y1="226" x2="174" y2="256"/><line x1="206" y1="226" x2="206" y2="256"/>
+        <line x1="238" y1="226" x2="238" y2="256"/><line x1="270" y1="226" x2="270" y2="256"/>
+        <line x1="302" y1="226" x2="302" y2="256"/>
+      </g>
+      <!-- Pintu Bilik Keluarga & Ornamen Dayak -->
+      <rect x="342" y="184" width="38" height="72" fill="#3a2010" stroke="#E8B949" stroke-width="2.5"/>
+      <rect x="404" y="184" width="38" height="72" fill="#3a2010" stroke="#E8B949" stroke-width="2.5"/>
+      <rect x="466" y="184" width="38" height="72" fill="#3a2010" stroke="#E8B949" stroke-width="2.5"/>
+      <rect x="520" y="192" width="30" height="32" fill="#273e34" stroke="#E8B949" stroke-width="2"/>
+      <!-- Pita motif Dayak merah-emas di atas dinding -->
+      <rect x="74" y="156" width="494" height="14" fill="#231812"/>
+      <line x1="74" y1="163" x2="568" y2="163" stroke="#E8B949" stroke-width="2.5" stroke-dasharray="10 8"/>
+
+      <!-- Atap Sirap Memanjang -->
+      <polygon points="48,162 126,64 516,64 594,162" fill="url(#hcLongRoof)" stroke="#2b1307" stroke-width="4" stroke-linejoin="round"/>
+      <g stroke="rgba(232,185,73,0.22)" stroke-width="2">
+        <line x1="74" y1="136" x2="568" y2="136"/>
+        <line x1="94" y1="112" x2="548" y2="112"/>
+        <line x1="112" y1="88" x2="530" y2="88"/>
+      </g>
+      <!-- Rabung & Ukiran Burung Enggang di Ujung Atap -->
+      <rect x="122" y="57" width="398" height="10" rx="4" fill="#E8B949" stroke="#4f2c0d" stroke-width="2.5"/>
+      <path d="M124 60 L106 38 L134 56 Z M518 60 L536 38 L508 56 Z" fill="#E8B949" stroke="#4f2c0d" stroke-width="2"/>
+
+      <!-- Tangga Batang Kayu (Hejak) Khas Betang -->
+      <g stroke="#321809" stroke-width="3">
+        <polygon points="184,254 214,254 176,360 144,360" fill="#8f5a2c"/>
+        <line x1="176" y1="276" x2="206" y2="276" stroke="#42200c" stroke-width="4"/>
+        <line x1="168" y1="298" x2="198" y2="298" stroke="#42200c" stroke-width="4"/>
+        <line x1="160" y1="320" x2="190" y2="320" stroke="#42200c" stroke-width="4"/>
+        <line x1="152" y1="342" x2="182" y2="342" stroke="#42200c" stroke-width="4"/>
       </g>
     </svg>
   `;
@@ -290,11 +415,22 @@
   let toastTimer = null;
   let transitionTimer = null;
   let activeDragCleanup = null;
+  let activeDataset = null;
   let onCloseCallback = null;
   let scores = { matchHeritage: 0, royalTimeline: 0, traditionalHouse: 0 };
 
   function data() {
-    return window.heritageQuizData;
+    return activeDataset || window.heritageQuizData;
+  }
+
+  function updateStepLabels() {
+    const isFloor2 = data()?.meta?.floor === 2;
+    const labels = isFloor2
+      ? ['1. Warisan Lt.2', '2. Jejak Sejarah', '3. Rumah Panjang']
+      : ['1. Budaya', '2. Sejarah Matan', '3. Rumah Adat'];
+    q('#hc-steps').querySelectorAll('.hc-step-pill').forEach((pill, i) => {
+      if (labels[i]) pill.textContent = labels[i];
+    });
   }
 
   function totalScore() {
@@ -384,7 +520,10 @@
     elInstruction.textContent = cfg.instruction;
     elSubhint.textContent = 'Seret garis dari kartu kiri ke kartu kanan, atau klik kartu kiri lalu klik pasangannya.';
     elFactBar.style.display = 'flex';
-    setFact('Petunjuk Lantai 1', 'Ingat kembali etalase Busana Adat di Lobi, Batik Pelangi di ruang Kerajinan, dan Rumah Betang Dayak!');
+    setFact(
+      data().meta.floor === 2 ? 'Petunjuk Lantai 2' : 'Petunjuk Lantai 1',
+      cfg.defaultHint || 'Ingat kembali etalase Busana Adat di Lobi, Batik Pelangi di ruang Kerajinan, dan Rumah Betang Dayak!'
+    );
     updateStepPills(1);
 
     elStage.innerHTML = `
@@ -610,7 +749,10 @@
     elInstruction.textContent = cfg.instruction;
     elSubhint.textContent = 'Seret atau klik kartu peristiwa ke slot urutan 1 → 2 → 3 di kanan, lalu tekan "Cek Jawaban".';
     elFactBar.style.display = 'flex';
-    setFact('Petunjuk Ruang Kerajaan Matan', 'Ingat perjalanan dari Kerajaan Tanjungpura → masa Sultan Muhammad Zainuddin → Keraton Muliakerta!');
+    setFact(
+      data().meta.floor === 2 ? 'Petunjuk Sejarah Lantai 2' : 'Petunjuk Ruang Kerajaan Matan',
+      cfg.defaultHint || 'Ingat perjalanan dari Kerajaan Tanjungpura → masa Sultan Muhammad Zainuddin → Keraton Muliakerta!'
+    );
     updateStepPills(2);
 
     const slotValues = [null, null, null];
@@ -851,7 +993,10 @@
         const finalScore = Math.max(cfg.minPoints, cfg.maxPoints - wrongChecks * cfg.wrongPenalty);
         scores.royalTimeline = finalScore;
         updateScoreUI();
-        setFact('Kronologi Kesultanan Matan', 'Tanjungpura → Masa Kejayaan Sultan Muhammad Zainuddin (1665–1724) → Keraton Muliakerta & Panembahan Gusti Muhammad Saunan (1922–1942).');
+        setFact(
+          data().meta.floor === 2 ? 'Jejak Sejarah Ketapang' : 'Kronologi Kesultanan Matan',
+          cfg.finalFact || 'Tanjungpura → Masa Kejayaan Sultan Muhammad Zainuddin (1665–1724) → Keraton Muliakerta & Panembahan Gusti Muhammad Saunan (1922–1942).'
+        );
         transitionTimer = setTimeout(() => {
           if (state === STATES.ROUND_2 && dialog.open) renderRound3();
         }, 1450);
@@ -879,13 +1024,18 @@
     elInstruction.textContent = cfg.instruction;
     elSubhint.textContent = 'Seret label komponen dari kanan ke kotak garis putus-putus pada rumah adat (atau klik label lalu klik targetnya).';
     elFactBar.style.display = 'flex';
-    setFact('Arsitektur Museum & Rumah Panggung', 'Gedung museum terinspirasi rumah panggung Melayu beratap limas bertingkat dengan pilar kokoh dan tangga kayu.');
+    setFact(
+      data().meta.floor === 2 ? 'Rumah Panjang Dayak (Lantai 2)' : 'Arsitektur Museum & Rumah Panggung',
+      cfg.defaultHint || 'Gedung museum terinspirasi rumah panggung Melayu beratap limas bertingkat dengan pilar kokoh dan tangga kayu.'
+    );
     updateStepPills(3);
+
+    const houseSvg = cfg.illustration === 'longhouse' ? LONGHOUSE_ILLUSTRATION_SVG : HOUSE_ILLUSTRATION_SVG;
 
     elStage.innerHTML = `
       <div class="hc-house-layout">
         <div class="hc-house-canvas" id="hc-house-canvas">
-          ${HOUSE_ILLUSTRATION_SVG}
+          ${houseSvg}
           ${cfg.parts.map(p => `
             <button type="button" class="hc-hotspot" data-target-id="${p.id}"
               style="left:${p.hotspot.leftPct}%;top:${p.hotspot.topPct}%;width:${p.hotspot.widthPct}%;height:${p.hotspot.heightPct}%"
@@ -949,7 +1099,7 @@
         wrongDrops++;
         triggerWrongShake(spotEl);
         triggerWrongShake(cardEl);
-        setFact('Belum tepat', 'Coba amati posisi atap di atas, tangga akses depan, dan pilar penyangga di kolong rumah.');
+        setFact('Belum tepat', 'Coba amati posisi setiap bagian pada ilustrasi rumah adat dan sesuaikan dengan label di kanan.');
       }
     }
 
@@ -1058,7 +1208,7 @@
       localStorage.setItem(key, JSON.stringify(next));
     } catch (_) {}
 
-    window.dispatchEvent(new CustomEvent('heritage:progress', { detail: next }));
+    window.dispatchEvent(new CustomEvent('heritage:progress', { detail: { floor: data().meta.floor || 1, storageKey: key, ...next } }));
     return next;
   }
 
@@ -1136,6 +1286,7 @@
   /* ===== KONTROL MODAL & INTEGRASI KE SCENE MUSEUM ===== */
   function startFreshRun() {
     scores = { matchHeritage: 0, royalTimeline: 0, traditionalHouse: 0 };
+    updateStepLabels();
     updateScoreUI();
     renderRound1();
   }
@@ -1180,15 +1331,17 @@
 
   /* API Global untuk dipanggil dari index.html */
   window.openHeritageChallenge = (options = {}) => {
-    if (dialog.open || !window.heritageQuizData) return;
+    const dataset = options.quizData || window.heritageQuizData;
+    if (dialog.open || !dataset) return;
+    activeDataset = dataset;
     onCloseCallback = typeof options.onClose === 'function' ? options.onClose : null;
     dialog.showModal();
     startFreshRun();
   };
 
-  window.getHeritageProgress = () => {
+  window.getHeritageProgress = (storageKey) => {
     try {
-      const key = window.heritageQuizData?.meta?.storageKey || 'ketapang-heritage-progress';
+      const key = storageKey || window.heritageQuizData?.meta?.storageKey || 'ketapang-heritage-progress';
       return JSON.parse(localStorage.getItem(key) || 'null');
     } catch (_) {
       return null;

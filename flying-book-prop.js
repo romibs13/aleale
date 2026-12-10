@@ -47,6 +47,8 @@
       this.proximityRadius = typeof options.proximityRadius === 'number' ? options.proximityRadius : 2.75;
       this.titleText = options.title || 'HERITAGE CHALLENGE';
       this.subtitleText = options.subtitle || 'Bekesah Sejarah';
+      this.floorLabel = options.floorLabel || 'Lantai 1';
+      this.promptLabel = options.promptLabel || '[E] Mulai Tantangan';
 
       /* Root group ditempatkan pada koordinat lantai (x, y, z) */
       this.group = new THREE.Group();
@@ -761,7 +763,7 @@
       ctx.font = '700 28px system-ui, -apple-system, sans-serif';
       ctx.fillStyle = this.locked ? '#ffd98a' : '#F5E6C8';
       const subText = this.locked
-        ? `Terkunci • Koleksi Lantai 1: ${this.lockProgress.done}/${this.lockProgress.total}`
+        ? `Terkunci • Koleksi ${this.floorLabel}: ${this.lockProgress.done}/${this.lockProgress.total}`
         : this.subtitleText;
       ctx.fillText(subText, 512, 174);
 
@@ -971,8 +973,8 @@
         locked: this.locked,
         distance: this.distance,
         promptText: this.locked
-          ? `🔒 [E] Terkunci (Lantai 1: ${this.lockProgress.done}/${this.lockProgress.total})`
-          : '[E] Mulai Tantangan'
+          ? `🔒 [E] Terkunci (${this.floorLabel}: ${this.lockProgress.done}/${this.lockProgress.total})`
+          : this.promptLabel
       };
     }
   }
