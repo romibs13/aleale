@@ -283,73 +283,207 @@ window.buildMatanExhibit = function (T, kind) {
   // KOLEKSI 1: matanOrigins (Istana Kuning-Hijau, Menara Anjungan & Meriam Pusaka sesuai foto9.jpg)
   // ============================================================================
   if (kind === 'matanOrigins') {
-    // Lanskap halaman istana & tepian Sungai Matan/Pawan
-    box(2.48, 0.04, 1.42, 0, 1.05, 0, M.terrain);
-    const river = box(2.48, 0.025, 0.34, 0, 1.07, 0.52, M.water);
-    // Jalan setapak batu menuju serambi istana
-    box(0.36, 0.045, 0.56, -0.18, 1.052, 0.16, M.stone);
+    // ---- Bahan khusus Keraton (dinding kuning, lis hijau, kusen biru, atap genteng cokelat) sesuai foto9.jpg ----
+    const tileTex = makeTex(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = '#5a2f22'; ctx.fillRect(0, 0, w, h);
+      for (let r = 0; r < 16; r++) for (let c = 0; c < 16; c++) {
+        const v = 70 + Math.random() * 30 | 0;
+        ctx.fillStyle = `rgb(${v + 30},${v - 20},${v - 35})`;
+        ctx.fillRect(c * 16 + (r % 2) * 8, r * 16, 15, 13);
+        ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(c * 16 + (r % 2) * 8, r * 16 + 12, 16, 4);
+      }
+    }, 3, 3);
+    const towerTileTex = makeTex(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = '#3a3330'; ctx.fillRect(0, 0, w, h);
+      for (let r = 0; r < 16; r++) for (let c = 0; c < 16; c++) {
+        const v = 52 + Math.random() * 22 | 0;
+        ctx.fillStyle = `rgb(${v + 8},${v},${v - 4})`; ctx.fillRect(c * 16 + (r % 2) * 8, r * 16, 15, 13);
+      }
+    }, 2, 2);
+    const grassTex = makeTex(256, 256, (ctx, w, h) => {
+      ctx.fillStyle = '#5d8a3a'; ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 2600; i++) {
+        const g2 = 100 + Math.random() * 70 | 0;
+        ctx.fillStyle = `rgba(${g2 - 50},${g2},${40 + Math.random() * 30 | 0},.55)`;
+        ctx.fillRect(Math.random() * w, Math.random() * h, 1.5, 3 + Math.random() * 4);
+      }
+    }, 4, 3);
+    const P = {
+      wall: std(0xf1c62e, 0.62, 0.03),
+      wallShade: std(0xd9ad22, 0.66, 0.03),
+      skirt: std(0x2f8c78, 0.6, 0.04),
+      trim: std(0x1f7a52, 0.55, 0.05),
+      blue: std(0x2f5fa8, 0.5, 0.05),
+      white: std(0xf4efe2, 0.6, 0.02),
+      shutter: std(0xe8b923, 0.6, 0.03),
+      glass: std(0x2b3a3e, 0.25, 0.3),
+      roof: std(0xffffff, 0.8, 0.03, tileTex),
+      roofDark: std(0xffffff, 0.82, 0.03, towerTileTex),
+      grass: std(0xffffff, 0.92, 0.01, grassTex),
+      path: std(0xb9b2a0, 0.85, 0.02),
+      floor: std(0x8c5a3c, 0.7, 0.04, woodTex)
+    };
+    P.roof.side = P.roofDark.side = T.DoubleSide;
 
-    // Bangunan Utama Istana Kuning-Hijau (Kiri-Tengah) sesuai foto9.jpg
-    const pal = piv(-0.22, 1.07, -0.16);
-    // Fondasi hijau zamrud & dinding kuning kerajaan berjendela hijau
-    box(1.38, 0.10, 0.68, 0, 0.05, 0, M.emerald, pal);
-    box(1.34, 0.46, 0.64, 0, 0.33, 0, M.palaceWall, pal);
-    // Serambi depan beratap miring dengan tiang kuning-hijau & pagar teralis silang (lattice)
-    box(1.26, 0.06, 0.28, 0, 0.05, 0.44, M.emerald, pal);
-    box(1.22, 0.11, 0.025, 0, 0.13, 0.56, M.lattice, pal);
-    for (let i = -2; i <= 2; i++) {
-      if (i === 0) continue;
-      cyl(0.018, 0.018, 0.34, i * 0.27, 0.25, 0.56, M.royalYellow, 8, pal);
+    // Atap limas (hip): alas w×d, tinggi h, bubungan sepanjang sumbu x
+    function hipRoof(w, d, h, ridge, mat, x, y, z, par, rotY = 0) {
+      const a = w / 2, b = d / 2, r = Math.max(0, ridge) / 2;
+      const A = [-a, 0, b], Bv = [a, 0, b], Cv = [a, 0, -b], D = [-a, 0, -b], E = [-r, h, 0], F = [r, h, 0];
+      const tris = [[A, Bv, F], [A, F, E], [Cv, D, E], [Cv, E, F], [Bv, Cv, F], [D, A, E]];
+      const pos = [], uv = [];
+      tris.forEach(t => t.forEach(p => { pos.push(...p); uv.push(p[0] * 2 + p[2] * 0.6, p[1] * 2.4 + p[2] * 1.6) }));
+      const geo = new T.BufferGeometry();
+      geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+      geo.computeVertexNormals();
+      const m = add(geo, mat, x, y, z, par); m.rotation.y = rotY; return m;
     }
-    const porchRoof = box(1.32, 0.035, 0.36, 0, 0.42, 0.42, M.roofShingle, pal);
-    porchRoof.rotation.x = 0.28;
-    box(1.34, 0.025, 0.03, 0, 0.37, 0.59, M.royalYellow, pal);
-
-    // Atap Utama & Anjungan Gable Berhias Mahkota Ukiran Kuning Emas (foto9.jpg)
-    const mainRoof = add(new Cone(0.98, 0.38, 4), M.roofShingle, 0, 0.74, 0, pal);
-    mainRoof.rotation.y = Math.PI / 4; mainRoof.scale.set(1.08, 1, 0.58);
-    // Gable segitiga kuning di tengah atap dengan mahkota puncak
-    const gable = add(new Cone(0.38, 0.24, 4), M.royalYellow, 0.08, 0.72, 0.16, pal);
-    gable.rotation.y = Math.PI / 4; gable.scale.set(1.1, 1, 0.55);
-    add(new Cone(0.025, 0.16, 6), M.gold, 0.08, 0.90, 0.22, pal);
-    for (const s of [-1, 1]) {
-      const crest = add(new Cone(0.02, 0.11, 5), M.gold, 0.08 + s * 0.07, 0.86, 0.22, pal);
-      crest.rotation.z = -s * 0.45;
+    // Atap pelana (gable) dengan gevel segitiga kuning, lis hijau, bubungan
+    function gableRoof(span, len, h, x, y, z, par, rotY = 0, mat = P.roof, crown = false) {
+      const rg = piv(x, y, z, par); rg.rotation.y = rotY;
+      const half = span / 2, sl = Math.hypot(half, h), ang = Math.atan2(h, half);
+      for (const s of [-1, 1]) {
+        const pl = box(sl + 0.05, 0.022, len, s * half / 2, h / 2, 0, mat, rg); pl.rotation.z = -s * ang;
+      }
+      box(0.03, 0.03, len + 0.01, 0, h + 0.008, 0, P.trim, rg);
+      for (const e of [-1, 1]) {
+        const tri = new T.Shape(); tri.moveTo(-half + 0.03, 0); tri.lineTo(half - 0.03, 0); tri.lineTo(0, h - 0.025); tri.closePath();
+        const gv = add(new T.ExtrudeGeometry(tri, { depth: 0.012, bevelEnabled: false }), P.wall, 0, 0, e * (len / 2 - 0.03) - 0.006, rg);
+        // ventilasi kisi kecil di tengah gevel
+        box(0.07, 0.045, 0.006, 0, h * 0.38, e * (len / 2 - 0.02), P.trim, rg);
+        for (const s of [-1, 1]) {
+          const lp = box(sl + 0.08, 0.022, 0.016, s * (half / 2), h / 2 + 0.008, e * (len / 2 - 0.005), P.white, rg); lp.rotation.z = -s * ang;
+        }
+        if (crown) {
+          // Mahkota ukiran kuning emas di puncak gevel (khas foto9.jpg)
+          const cz = e * (len / 2 + 0.01);
+          add(new Cone(0.016, 0.09, 6), M.gold, 0, h + 0.06, cz, rg);
+          for (const s of [-1, 1]) {
+            const curl = add(new T.TorusGeometry(0.03, 0.007, 6, 14, Math.PI * 1.3), M.gold, s * 0.04, h + 0.035, cz, rg);
+            curl.rotation.z = s > 0 ? -0.2 : Math.PI + 0.2;
+            const leaf = add(new Cone(0.01, 0.05, 5), M.gold, s * 0.075, h + 0.01, cz, rg); leaf.rotation.z = -s * 0.9;
+          }
+        }
+      }
+      return rg;
+    }
+    // Jendela tinggi berdaun kuning, kusen biru (menghadap +z dari bidang dinding)
+    function windowAt(par, x, y, z, w = 0.075, h = 0.15, rotY = 0) {
+      const wp = piv(x, y, z, par); wp.rotation.y = rotY;
+      box(w + 0.022, h + 0.022, 0.008, 0, 0, 0, P.blue, wp);
+      box(w, h, 0.01, 0, 0, 0.002, P.shutter, wp);
+      box(0.006, h, 0.012, 0, 0, 0.004, P.blue, wp);
+      for (const s of [-1, 1]) box(w * 0.36, h * 0.38, 0.012, s * w * 0.24, h * 0.18, 0.004, P.glass, wp);
+      box(w + 0.04, 0.014, 0.02, 0, h / 2 + 0.018, 0.006, P.trim, wp);
+      return wp;
     }
 
-    // Menara Anjungan 2 Lantai di Sisi Kanan Istana (Ikonik di foto9.jpg)
-    const tw = piv(0.68, 1.07, -0.06);
-    box(0.54, 0.10, 0.54, 0, 0.05, 0, M.emerald, tw);
-    box(0.50, 0.48, 0.50, 0, 0.34, 0, M.palaceWall, tw);
-    // Balkon & teralis lantai 2 menara
-    box(0.54, 0.04, 0.54, 0, 0.59, 0, M.emerald, tw);
-    box(0.52, 0.11, 0.52, 0, 0.66, 0, M.lattice, tw);
-    // Tiang-tiang kuning lantai atas menara terbuka
-    [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22], [0, 0.22], [-0.22, 0], [0.22, 0]].forEach(([tx, tz]) => {
-      cyl(0.016, 0.016, 0.28, tx, 0.75, tz, M.royalYellow, 8, tw);
+    // ---- Halaman rumput, jalan setapak, tepian sungai kecil di belakang ----
+    box(2.48, 0.04, 1.42, 0, 1.05, 0, P.grass);
+    box(2.48, 0.02, 0.16, 0, 1.075, -0.62, M.water);
+    box(0.26, 0.046, 0.4, -0.36, 1.052, 0.5, P.path);
+
+    // ---- Bangunan utama (sayap kiri, 1 lantai panggung rendah) ----
+    const pal = piv(-0.38, 1.07, -0.24);
+    const WW = 1.2, WD = 0.5, WH = 0.3;
+    box(WW + 0.04, 0.07, WD + 0.04, 0, 0.035, 0, P.skirt, pal);
+    box(WW, WH, WD, 0, 0.07 + WH / 2, 0, P.wall, pal);
+    box(WW + 0.02, 0.02, WD + 0.02, 0, 0.07 + WH, 0, P.trim, pal);
+    // jendela depan & samping
+    [-0.48, -0.3, 0.3, 0.48].forEach(wx => windowAt(pal, wx, 0.07 + WH * 0.5, WD / 2 + 0.005));
+    [-0.12, 0.12].forEach(wz => windowAt(pal, -WW / 2 - 0.005, 0.07 + WH * 0.5, wz, 0.07, 0.14, -Math.PI / 2));
+    // atap limas genteng cokelat
+    hipRoof(WW + 0.18, WD + 0.2, 0.26, WW - WD, P.roof, 0, 0.07 + WH + 0.01, 0, pal);
+    box(WW + 0.2, 0.018, WD + 0.22, 0, 0.07 + WH + 0.005, 0, P.white, pal);
+
+    // ---- Serambi depan berpagar teralis silang hijau-kuning & tiang ----
+    const ser = piv(0, 0, WD / 2 + 0.13, pal);
+    box(WW - 0.1, 0.07, 0.26, 0, 0.035, 0, P.skirt, ser);
+    box(WW - 0.12, 0.012, 0.24, 0, 0.076, 0, P.floor, ser);
+    box(WW - 0.14, 0.075, 0.012, 0, 0.12, 0.115, M.lattice, ser);
+    [-1, 1].forEach(s => box(0.012, 0.075, 0.22, s * (WW / 2 - 0.07), 0.12, 0, M.lattice, ser));
+    box(WW - 0.12, 0.012, 0.02, 0, 0.162, 0.115, P.trim, ser);
+    for (let i = 0; i <= 6; i++) {
+      const px = -(WW / 2 - 0.07) + i * ((WW - 0.14) / 6);
+      box(0.022, 0.24, 0.022, px, 0.2, 0.115, P.white, ser);
+      box(0.03, 0.02, 0.03, px, 0.09, 0.115, P.trim, ser);
+    }
+    // atap serambi miring
+    const sr = box(WW + 0.02, 0.018, 0.32, 0, 0.345, 0.02, P.roof, ser); sr.rotation.x = 0.32;
+    box(WW + 0.02, 0.03, 0.012, 0, 0.3, 0.17, P.white, ser);
+    // tangga depan putih menuju jalan setapak
+    for (let i = 0; i < 3; i++) box(0.22, 0.024, 0.05, 0.02, 0.012 + i * 0.022, 0.17 - i * 0.04, P.white, ser);
+
+    // ---- Gevel depan bermahkota di tengah atap (ikon foto9.jpg) ----
+    // bubungan memanjang ke depan sehingga segitiga gevel menghadap pengunjung (+z)
+    gableRoof(0.46, 0.34, 0.3, 0.04, 0.07 + WH + 0.01, 0.2, pal, 0, P.roof, true);
+
+    // ---- Bagian tengah 2 lantai dengan loteng berpagar ----
+    const mid = piv(0.38, 1.07, -0.28);
+    box(0.36, 0.07, 0.44, 0, 0.035, 0, P.skirt, mid);
+    box(0.34, 0.5, 0.42, 0, 0.32, 0, P.wall, mid);
+    box(0.36, 0.02, 0.44, 0, 0.36, 0, P.trim, mid);
+    windowAt(mid, -0.07, 0.22, 0.215); windowAt(mid, 0.07, 0.22, 0.215);
+    windowAt(mid, 0, 0.47, 0.215, 0.07, 0.12);
+    gableRoof(0.42, 0.5, 0.22, 0, 0.57, 0, mid, Math.PI / 2, P.roof, false);
+
+    // ---- Menara anjungan 2 lantai (kanan) dengan lantai atas terbuka ----
+    const tw = piv(0.8, 1.07, -0.18);
+    const TW = 0.42;
+    box(TW + 0.04, 0.07, TW + 0.04, 0, 0.035, 0, P.skirt, tw);
+    box(TW, 0.46, TW, 0, 0.3, 0, P.wall, tw);
+    for (let i = 0; i < 4; i++) {
+      const f = piv(0, 0, 0, tw); f.rotation.y = i * Math.PI / 2;
+      windowAt(f, -0.09, 0.27, TW / 2 + 0.005, 0.07, 0.17);
+      windowAt(f, 0.09, 0.27, TW / 2 + 0.005, 0.07, 0.17);
+    }
+    // lantai balkon menjorok & pagar balkon (baluster kuning, list hijau)
+    box(TW + 0.1, 0.03, TW + 0.1, 0, 0.545, 0, P.trim, tw);
+    box(TW + 0.06, 0.012, TW + 0.06, 0, 0.565, 0, P.floor, tw);
+    for (let i = 0; i < 4; i++) {
+      const f = piv(0, 0, 0, tw); f.rotation.y = i * Math.PI / 2;
+      box(TW + 0.08, 0.016, 0.016, 0, 0.655, (TW + 0.06) / 2, P.trim, f);
+      for (let k = 0; k < 9; k++) box(0.01, 0.08, 0.01, -TW / 2 - 0.02 + k * ((TW + 0.04) / 8), 0.61, (TW + 0.06) / 2, P.wall, f);
+    }
+    // tiang-tiang lantai atas terbuka & dinding dalam gelap
+    box(TW - 0.12, 0.24, TW - 0.12, 0, 0.69, 0, P.wallShade, tw);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 1], [0, -1], [1, 0], [-1, 0]].forEach(([sx, sz]) => {
+      box(0.024, 0.26, 0.024, sx * (TW / 2 + 0.01), 0.7, sz * (TW / 2 + 0.01), P.wall, tw);
     });
-    const twRoof = add(new Cone(0.46, 0.24, 4), M.roofShingle, 0, 0.99, 0, tw);
-    twRoof.rotation.y = Math.PI / 4;
-    box(0.62, 0.025, 0.62, 0, 0.88, 0, M.royalYellow, tw);
-    add(new Cone(0.02, 0.12, 6), M.gold, 0, 1.15, 0, tw);
+    // lis atas & atap limas runcing gelap dengan tiang bendera
+    box(TW + 0.08, 0.03, TW + 0.08, 0, 0.84, 0, P.trim, tw);
+    box(TW + 0.02, 0.04, TW + 0.02, 0, 0.81, 0, P.wall, tw);
+    hipRoof(TW + 0.24, TW + 0.24, 0.22, 0, P.roofDark, 0, 0.855, 0, tw);
+    box(TW + 0.26, 0.016, TW + 0.26, 0, 0.86, 0, P.white, tw);
+    cyl(0.006, 0.006, 0.16, 0, 1.15, 0, M.iron, 6, tw);
+    box(0.08, 0.05, 0.004, 0.04, 1.2, 0, std(0xf0c42c, 0.6, 0.02), tw);
 
-    // Meriam Pusaka Besi Tua di atas Dudukan Berundak Kuning-Hijau (Persis Foreground foto9.jpg!)
-    const cn = piv(-0.78, 1.07, 0.18);
-    cn.rotation.y = 0.42;
-    box(0.36, 0.07, 0.22, 0, 0.035, 0, M.emerald, cn);
-    box(0.30, 0.05, 0.16, 0, 0.095, 0, M.royalYellow, cn);
-    box(0.24, 0.045, 0.13, -0.02, 0.14, 0, M.royalYellow, cn);
-    // Laras meriam besi hitam berulir
-    const barrel = cyl(0.034, 0.048, 0.44, 0.02, 0.19, 0, M.iron, 16, cn);
-    barrel.rotation.z = Math.PI / 2 - 0.08;
-    cyl(0.042, 0.042, 0.025, 0.23, 0.208, 0, M.iron, 16, cn).rotation.z = Math.PI / 2 - 0.08;
-    sph(0.048, -0.20, 0.172, 0, M.iron, 1, 1, 1, cn);
+    // ---- Meriam pusaka di atas dudukan berundak kuning, alas hijau (latar depan foto9.jpg) ----
+    const cn = piv(-0.78, 1.07, 0.42);
+    cn.rotation.y = 0.55;
+    box(0.36, 0.06, 0.22, 0, 0.03, 0, P.skirt, cn);
+    box(0.32, 0.05, 0.18, 0.0, 0.085, 0, P.wall, cn);
+    box(0.25, 0.045, 0.15, -0.02, 0.132, 0, P.wall, cn);
+    box(0.12, 0.04, 0.12, -0.08, 0.175, 0, P.wall, cn);
+    box(0.32, 0.006, 0.18, 0.0, 0.111, 0, P.wallShade, cn);
+    const barrelPiv = piv(0.0, 0.205, 0, cn); barrelPiv.rotation.z = Math.PI / 2 + 0.12;
+    const barrelGeo = new T.LatheGeometry([
+      [0.0, -0.26], [0.03, -0.26], [0.046, -0.245], [0.05, -0.22], [0.048, -0.17], [0.054, -0.16], [0.054, -0.14], [0.046, -0.13],
+      [0.042, 0.02], [0.047, 0.03], [0.047, 0.05], [0.04, 0.06], [0.036, 0.2], [0.042, 0.21], [0.044, 0.24], [0.036, 0.25], [0.022, 0.25], [0.022, 0.2]
+    ].map(p => new T.Vector2(p[0], p[1])), 24);
+    add(barrelGeo, M.iron, 0, 0, 0, barrelPiv);
+    sph(0.028, 0, -0.285, 0, M.iron, 1, 1, 1, barrelPiv);
+    cyl(0.012, 0.012, 0.13, 0, -0.07, 0, M.iron, 8, barrelPiv).rotation.x = Math.PI / 2;
 
-    // Dermaga Sungai & Perahu Lanchang Kerajaan + Pepohonan
-    box(0.24, 0.03, 0.22, 0.32, 1.09, 0.36, M.wood);
-    animatedBoats.push(addRoyalBoat(g, 0.68, 1.07, 0.52, 0.72, false));
-    [[-1.08, -0.36, 1.1], [-0.96, -0.12, 0.85], [1.06, -0.32, 1.05], [1.02, 0.18, 0.8]].forEach(([tx, tz, ts]) => {
+    // ---- Dermaga kecil & perahu lancang kerajaan di sungai belakang + pepohonan ----
+    animatedBoats.push(addRoyalBoat(g, -0.6, 1.07, -0.62, 0.5, false));
+    [[-1.1, 0.38, 0.95], [-1.1, -0.3, 1.15], [1.1, 0.34, 0.9], [1.16, -0.05, 1.0], [-1.14, 0.08, 0.75]].forEach(([tx, tz, ts]) => {
       addMiniTree(g, tx, 1.07, tz, ts);
+    });
+    // semak bunga di depan serambi & menara
+    [[-0.2, 0.28], [0.05, 0.28], [0.3, 0.28], [0.6, 0.28], [0.88, 0.28]].forEach(([bx, bz], i) => {
+      sph(0.04, bx, 1.095, bz + 0.06, M.foliage2, 1.4, 0.8, 1);
+      sph(0.012, bx + 0.02, 1.12, bz + 0.07, std(i % 2 ? 0xd94f6a : 0xf2d24b, 0.6, 0.02));
     });
   }
 

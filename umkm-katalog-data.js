@@ -1,0 +1,322 @@
+/* =====================================================================
+   DATA KATALOG PRODUK UMKM — Galeri UMKM Museum Virtual Ketapang
+   Edit isi data di bawah ini (lihat "_petunjuk"). Format sama seperti JSON.
+   Disimpan sebagai .js agar terbaca juga saat index.html dibuka langsung
+   sebagai file (tanpa server).
+   ===================================================================== */
+window.UMKM_KATALOG_DATA = {
+  "_petunjuk": [
+    "File ini adalah data Katalog Produk UMKM di Galeri UMKM (Museum Virtual Ketapang). Edit nilai di dalam kurung kurawal saja; jaga tanda kutip dan koma.",
+    "umkm[].contoh: true bila produk & harga UMKM itu masih data contoh (muncul pita 'Data contoh'). Ubah ke false setelah data asli diisi.",
+    "diperbarui: tanggal harga terakhir dicek (format TTTT-BB-HH), ditampilkan ke pengunjung.",
+    "kontakPengelola: nomor WhatsApp pengelola galeri (format 62812xxxx). Dipakai untuk UMKM yang belum punya nomor dan untuk tombol 'titip produk' di booth kosong.",
+    "umkm[].booth: nomor booth (1-6), berurutan mengikuti alur jalan dari pintu masuk: 1 = kiri dekat pintu, 2 = kiri belakang (sebelah booth 1), 3 = belakang tengah, 4 = belakang kanan, 5 = rak kain gantung (sayap kanan), 6 = depan kanan. Booth tanpa UMKM tampil sebagai 'Booth tersedia'. Kosongkan bila UMKM hanya tampil di katalog gabungan.",
+    "umkm[].wa: nomor WhatsApp penjual, format 62812xxxx atau 0812xxxx. Kosongkan bila belum ada; pengunjung akan memilih kontak sendiri di WhatsApp.",
+    "umkm[].lokasi & deskripsi: ditampilkan di halaman toko booth. Boleh dikosongkan.",
+    "produk[].umkm: harus sama dengan salah satu umkm[].id.",
+    "produk[].kategori: harus sama dengan salah satu kategori[].id.",
+    "produk[].stok: tersedia | terbatas | pre-order | habis.",
+    "produk[].foto: path foto produk, mis. foto/umkm/amplang-obic.webp (persegi 600-800 px, WebP/JPG). Kosongkan untuk memakai ilustrasi otomatis (ikon + warna).",
+    "produk[].ikon & warna: dipakai untuk ilustrasi otomatis bila foto kosong.",
+    "umkm[].kontak: nama orang yang bisa dihubungi (ditampilkan di halaman toko booth).",
+    "produk[].aset3d: model 3D khusus di meja booth. Tersedia: \"amplang\" (kantong amplang + label, pakai produk[].ukuran: kecil | sedang | besar), \"sambal\" (piramida toples sambal ale-ale), \"lempok\" (keranjang rotan berisi batang lempok durian), \"minyak-urut\" (botol minyak urut), \"obic-kantong\" (kantong bening berlabel oranye Amplang Obic), \"obic-keranjang\" (mangkuk rotan berisi amplang di atas karung goni), \"obic-tumpukan\" (tumpukan kantong Obic). Produk lain di booth yang sama tampil sebagai kartu bergambar.",
+    "produk[].hargaMulai: true bila produk punya beberapa varian/ukuran; harga diisi harga termurah dan ditampilkan \"mulai Rp …\". Rincian varian ditulis di deskripsi.",
+    "umkm[].plang: tulisan singkat untuk papan nama booth 3D (mis. \"DDSHOP\"). Kosongkan untuk memakai umkm[].nama.",
+    "umkm[].dekor: tata pajang 3D khusus untuk booth tanpa meja (booth 5). Tersedia: \"alor-galeri\" (dinding putih, tangga tenun ikat, bubu bambu, keranjang mandau, manekin baju manik). umkm[].plangSub: tulisan kecil di bawah nama pada papan dekor."
+  ],
+  "diperbarui": "2026-12-13",
+  "kontakPengelola": "6285119637693",
+  "kategori": [
+    {
+      "id": "makanan",
+      "nama": "Makanan & Camilan",
+      "ikon": "🍘"
+    },
+    {
+      "id": "kain",
+      "nama": "Tenun & Batik",
+      "ikon": "🧣"
+    },
+    {
+      "id": "kerajinan",
+      "nama": "Kerajinan & Anyaman",
+      "ikon": "🧺"
+    },
+    {
+      "id": "herbal",
+      "nama": "Herbal & Perawatan",
+      "ikon": "🌿"
+    }
+  ],
+  "umkm": [
+    {
+      "id": "amplang-berdikari",
+      "nama": "Amplang Berdikari",
+      "booth": 1,
+      "lokasi": "Jl. PLTD Gg. Rahmat, Sukaharja, Ketapang",
+      "wa": "085252389199",
+      "deskripsi": "Makanan ringan amplang ikan tenggiri, oleh-oleh khas Ketapang. Tanpa bahan pengawet. P-IRT No. 2.02.6106.01.0027.27.",
+      "contoh": false,
+      "kontak": "Bang Fandy"
+    },
+    {
+      "id": "ddshop2006",
+      "nama": "DDSHOP2006 – Pusat Oleh-Oleh Ketapang",
+      "booth": 2,
+      "lokasi": "Homestore DDSHOP, Jl. S. Parman Gg. Melon No. 26A, Ketapang",
+      "wa": "085213830609",
+      "deskripsi": "Pusat oleh-oleh khas Ketapang: sambal & serundeng ale-ale, terasi udang panggang, lempok durian Sukadana, amplang ikan tenggiri, bawang dayak, dan minyak urut. Toko Shopee: ddshop2006.",
+      "contoh": false,
+      "kontak": "Admin DDSHOP2006",
+      "plang": "DDSHOP"
+    },
+    {
+      "id": "amplang-obic",
+      "nama": "Amplang Obic",
+      "booth": 3,
+      "lokasi": "Obic Group, Jl. Dr. Wahidin Sudirohusodo No. 46, Kauman, Ketapang",
+      "wa": "081256362237",
+      "kontak": "Obic Group",
+      "deskripsi": "Amplang ikan tenggiri khas Ketapang produksi Obic Group, dibuat dari daging ikan tenggiri segar hasil laut Ketapang. Harga di katalog adalah harga acuan dari marketplace; konfirmasi harga dan stok ke penjual.",
+      "contoh": false
+    },
+    {
+      "id": "alor-galeri",
+      "nama": "Alor Galeri",
+      "booth": 5,
+      "lokasi": "Ketapang",
+      "wa": "",
+      "deskripsi": "Galeri kerajinan khas Ketapang: kain tenun ikat, anyaman rotan & bambu, serta busana adat Dayak bermanik.",
+      "contoh": false,
+      "plang": "Alor Galeri",
+      "plangSub": "Ketapang",
+      "dekor": "alor-galeri"
+    }
+  ],
+  "produk": [
+    {
+      "id": "berdikari-kecil",
+      "nama": "Amplang Ikan Berdikari – Kemasan Kecil",
+      "umkm": "amplang-berdikari",
+      "kategori": "makanan",
+      "harga": 21000,
+      "satuan": "bungkus",
+      "isi": "± 75 g",
+      "stok": "tersedia",
+      "foto": "foto/umkm/amplang-berdikari.webp",
+      "aset3d": "amplang",
+      "ukuran": "kecil",
+      "ikon": "🐟",
+      "warna": "#f3e33c",
+      "deskripsi": "Amplang ikan tenggiri renyah dalam kemasan kecil, pas untuk camilan atau oleh-oleh ringan. Bahan: ikan tenggiri, tepung, telur, minyak, dan bumbu. Tanpa bahan pengawet."
+    },
+    {
+      "id": "berdikari-sedang",
+      "nama": "Amplang Ikan Berdikari – Kemasan Sedang",
+      "umkm": "amplang-berdikari",
+      "kategori": "makanan",
+      "harga": 70000,
+      "satuan": "bungkus",
+      "isi": "± 250–270 g",
+      "stok": "tersedia",
+      "foto": "foto/umkm/amplang-berdikari.webp",
+      "aset3d": "amplang",
+      "ukuran": "sedang",
+      "ikon": "🐟",
+      "warna": "#f3e33c",
+      "deskripsi": "Kemasan standar amplang ikan tenggiri khas Ketapang, cocok untuk keluarga dan oleh-oleh. Bahan: ikan tenggiri, tepung, telur, minyak, dan bumbu. Tanpa bahan pengawet."
+    },
+    {
+      "id": "berdikari-besar",
+      "nama": "Amplang Ikan Berdikari – Kemasan Jumbo",
+      "umkm": "amplang-berdikari",
+      "kategori": "makanan",
+      "harga": 65700,
+      "satuan": "bungkus",
+      "isi": "± 300 g ke atas",
+      "stok": "tersedia",
+      "foto": "foto/umkm/amplang-berdikari.webp",
+      "aset3d": "amplang",
+      "ukuran": "besar",
+      "ikon": "🐟",
+      "warna": "#f3e33c",
+      "deskripsi": "Kemasan jumbo amplang ikan tenggiri untuk stok camilan atau dibagi ke banyak orang. Bahan: ikan tenggiri, tepung, telur, minyak, dan bumbu. Tanpa bahan pengawet."
+    },
+    {
+      "id": "obic-amplang-85",
+      "nama": "Amplang Obic 85 g",
+      "umkm": "amplang-obic",
+      "kategori": "makanan",
+      "harga": 21000,
+      "satuan": "bungkus",
+      "isi": "85 g",
+      "stok": "tersedia",
+      "foto": "foto/umkm/obic-keranjang.jpg",
+      "ikon": "🐟",
+      "warna": "#e8d6a8",
+      "aset3d": "obic-keranjang",
+      "deskripsi": "Kemasan kecil amplang ikan tenggiri Obic, pas untuk camilan sendiri atau oleh-oleh ringan. Pilihan rasa tertera di kemasan: original, pedas, bawang goreng, keju, udang ebi, rempah, ikan belida, dan daun seledri (tanyakan ketersediaan ke penjual)."
+    },
+    {
+      "id": "obic-amplang-125",
+      "nama": "Amplang Obic 125 g",
+      "umkm": "amplang-obic",
+      "kategori": "makanan",
+      "harga": 27000,
+      "satuan": "bungkus",
+      "isi": "125 g",
+      "stok": "tersedia",
+      "foto": "foto/umkm/obic-keranjang.jpg",
+      "ikon": "🐟",
+      "warna": "#e3b870",
+      "deskripsi": "Amplang ikan tenggiri Obic kemasan 125 g. Renyah, gurih, dan tanpa bahan pengawet. Pilihan rasa tertera di kemasan: original, pedas, bawang goreng, keju, udang ebi, rempah, ikan belida, dan daun seledri (tanyakan ketersediaan ke penjual)."
+    },
+    {
+      "id": "obic-amplang-350",
+      "nama": "Amplang Obic 350 g",
+      "umkm": "amplang-obic",
+      "kategori": "makanan",
+      "harga": 73000,
+      "satuan": "bungkus",
+      "isi": "350 g",
+      "stok": "tersedia",
+      "foto": "foto/umkm/obic-kemasan.webp",
+      "ikon": "🐟",
+      "warna": "#e2641f",
+      "deskripsi": "Kemasan sedang amplang Obic untuk dibagi bersama keluarga. Pilihan rasa tertera di kemasan: original, pedas, bawang goreng, keju, udang ebi, rempah, ikan belida, dan daun seledri (tanyakan ketersediaan ke penjual)."
+    },
+    {
+      "id": "obic-amplang-500",
+      "nama": "Amplang Obic 500 g",
+      "umkm": "amplang-obic",
+      "kategori": "makanan",
+      "harga": 95000,
+      "satuan": "bungkus",
+      "isi": "500 g",
+      "stok": "tersedia",
+      "foto": "foto/umkm/obic-kemasan.webp",
+      "ikon": "🐟",
+      "warna": "#e2641f",
+      "aset3d": "obic-kantong",
+      "deskripsi": "Kemasan besar amplang Obic dalam plastik bening berlabel oranye: oleh-oleh khas Ketapang. Pilihan rasa tertera di kemasan: original, pedas, bawang goreng, keju, udang ebi, rempah, ikan belida, dan daun seledri (tanyakan ketersediaan ke penjual)."
+    },
+    {
+      "id": "obic-amplang-jumbo",
+      "nama": "Amplang Obic Kemasan Jumbo",
+      "umkm": "amplang-obic",
+      "kategori": "makanan",
+      "harga": 120000,
+      "satuan": "bungkus",
+      "isi": "kemasan jumbo",
+      "stok": "tersedia",
+      "foto": "foto/umkm/obic-kemasan.webp",
+      "ikon": "🐟",
+      "warna": "#c8562e",
+      "aset3d": "obic-tumpukan",
+      "deskripsi": "Kemasan jumbo amplang Obic untuk stok camilan, acara, atau dibagi ke banyak orang. Pilihan rasa tertera di kemasan: original, pedas, bawang goreng, keju, udang ebi, rempah, ikan belida, dan daun seledri (tanyakan ketersediaan ke penjual)."
+    },
+    {
+      "id": "dd-sambal-ale-ale",
+      "nama": "Sambal Ale-Ale",
+      "umkm": "ddshop2006",
+      "kategori": "makanan",
+      "harga": 38000,
+      "satuan": "botol",
+      "isi": "125 g",
+      "stok": "tersedia",
+      "foto": "foto/umkm/ddshop-sambal-ale-ale.jpg",
+      "ikon": "🌶️",
+      "warna": "#b3261e",
+      "deskripsi": "Sambal kerang ale-ale khas Kabupaten Ketapang, siap saji. Saran penyajian: panaskan terlebih dahulu sebelum dihidangkan agar lebih nikmat.",
+      "aset3d": "sambal"
+    },
+    {
+      "id": "dd-serundeng-ale-ale",
+      "nama": "Serundeng Ale-Ale",
+      "umkm": "ddshop2006",
+      "kategori": "makanan",
+      "harga": 31500,
+      "satuan": "botol",
+      "isi": "± 130 g",
+      "stok": "tersedia",
+      "foto": "foto/umkm/ddshop-serundeng-ale-ale.jpg",
+      "ikon": "🥥",
+      "warna": "#c8913a",
+      "deskripsi": "Serundeng kelapa dengan kerang ale-ale, makanan khas Kabupaten Ketapang, siap saji. Tersedia kemasan botol dan stand pouch. Tahan ± 7 hari di suhu ruang; panaskan dulu agar lebih nikmat."
+    },
+    {
+      "id": "dd-terasi-udang",
+      "nama": "Terasi Udang Panggang",
+      "umkm": "ddshop2006",
+      "kategori": "makanan",
+      "harga": 23500,
+      "satuan": "botol",
+      "isi": "",
+      "stok": "tersedia",
+      "foto": "foto/umkm/ddshop-terasi-udang.jpg",
+      "ikon": "🦐",
+      "warna": "#8a4b2a",
+      "deskripsi": "Terasi udang asli Pagar Mentimun yang sudah dipanggang, siap pakai untuk sambal dan masakan."
+    },
+    {
+      "id": "dd-lempok-durian",
+      "nama": "Lempok Durian Original",
+      "umkm": "ddshop2006",
+      "kategori": "makanan",
+      "harga": 47500,
+      "satuan": "batang",
+      "isi": "± 175 g",
+      "stok": "tersedia",
+      "foto": "foto/umkm/ddshop-lempok-durian.jpg",
+      "ikon": "🍈",
+      "warna": "#d9b25a",
+      "deskripsi": "Lempok durian asli Sukadana, manis legit dengan aroma durian Kalimantan. Harga per batang.",
+      "aset3d": "lempok"
+    },
+    {
+      "id": "dd-amplang-tenggiri",
+      "nama": "Amplang Ikan Tenggiri DDSHOP",
+      "umkm": "ddshop2006",
+      "kategori": "makanan",
+      "harga": 13750,
+      "satuan": "bungkus",
+      "isi": "",
+      "stok": "tersedia",
+      "foto": "foto/umkm/ddshop-amplang-tenggiri.jpg",
+      "ikon": "🐟",
+      "warna": "#f3e33c",
+      "deskripsi": "Amplang DDSHOP asli ikan tenggiri, makanan khas Ketapang siap santap. Varian rasa: Original, Daun Jeruk, Lada, dan Ketumbar. Tersedia beberapa ukuran kemasan: Rp13.750, Rp21.500, Rp27.500, Rp41.500, dan Rp69.000 — sebutkan ukuran yang diinginkan saat memesan.",
+      "hargaMulai": true
+    },
+    {
+      "id": "dd-bawang-dayak",
+      "nama": "Bawang Dayak",
+      "umkm": "ddshop2006",
+      "kategori": "herbal",
+      "harga": 23000,
+      "satuan": "kemasan",
+      "isi": "",
+      "stok": "tersedia",
+      "foto": "foto/umkm/ddshop-bawang-dayak.jpg",
+      "ikon": "🧅",
+      "warna": "#9a3b5a",
+      "deskripsi": "Bawang dayak, tanaman herbal khas Kalimantan untuk diseduh sebagai minuman herbal. Tersedia kemasan stand pouch dan botol."
+    },
+    {
+      "id": "dd-minyak-urut",
+      "nama": "Minyak Urut",
+      "umkm": "ddshop2006",
+      "kategori": "herbal",
+      "harga": 23500,
+      "satuan": "botol",
+      "isi": "",
+      "stok": "tersedia",
+      "foto": "foto/umkm/ddshop-minyak-urut.jpg",
+      "ikon": "🫙",
+      "warna": "#6b4a2c",
+      "deskripsi": "Aneka minyak urut tradisional. Pilihan: Kemiri Kecil Rp23.500, Kemiri Besar Rp53.000, Urut Dayak Rp63.000, VCO Rp63.500, Minyak Bawang Dayak Rp81.500, Bajakah Kalawit Rp81.500 — sebutkan pilihan saat memesan.",
+      "hargaMulai": true,
+      "aset3d": "minyak-urut"
+    }
+  ]
+};

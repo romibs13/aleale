@@ -1,6 +1,6 @@
-const V = 'museum-ketapang-v132';
+const V = 'museum-ketapang-v143';
 const VO = 'museum-ketapang-vo-v1';
-const SHELL = ['./', 'matan-content.js', 'matan-gallery.js', 'heritage-data.js', 'flying-book-prop.js', 'heritage-challenge.css', 'heritage-challenge.js', 'pawan-game.css', 'pawan-game.js', 'pawan-game.html', 'aleale-game.html', 'https://unpkg.com/three@0.160.0/build/three.module.js', 'gamelan-game.css', 'gamelan-game.js', 'batik-game.css', 'batik-game.js', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js', 'model/bakul_anyaman.glb', 'model/batik_rak.glb'];
+const SHELL = ['./', 'matan-content.js', 'matan-gallery.js', 'heritage-data.js', 'flying-book-prop.js', 'umkm-pavilion.js', 'umkm-katalog-data.js', 'umkm-katalog.js', 'umkm-katalog.css', 'statistik.js', 'heritage-challenge.css', 'heritage-challenge.js', 'pawan-game.css', 'pawan-game.js', 'pawan-game.html', 'aleale-game.html', 'https://unpkg.com/three@0.160.0/build/three.module.js', 'gamelan-game.css', 'gamelan-game.js', 'batik-game.css', 'batik-game.js', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js', 'model/bakul_anyaman.glb', 'model/batik_rak.glb'];
 
 self.addEventListener('install', e => {
     e.waitUntil(caches.open(V).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => { })))).then(() => self.skipWaiting()));
@@ -56,6 +56,15 @@ self.addEventListener('fetch', e => {
         return;
     }
     if (u.pathname.endsWith('.mp3')) return;
+
+    /* Katalog UMKM: selalu ambil versi terbaru (data harga/stok & kodenya), pakai cache hanya saat offline */
+    if (u.origin === location.origin && /\/(umkm-(katalog(-data)?|pavilion)|statistik)\.(js|css|json)$/.test(u.pathname)) {
+        e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => {
+            if (r && r.ok) { const cp = r.clone(); caches.open(V).then(c => c.put(e.request, cp)) }
+            return r;
+        }).catch(() => caches.match(e.request, { ignoreSearch: true }).then(h => h || Response.error())));
+        return;
+    }
 
     if (e.request.mode === 'navigate' || u.pathname.endsWith('.html') || u.pathname.endsWith('/')) {
         e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => {
