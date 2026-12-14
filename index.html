@@ -4561,7 +4561,7 @@
             function map(canvas) { const t = new THREE.CanvasTexture(canvas); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(100, 100); t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t }
             return new THREE.MeshStandardMaterial({ map: map(k), bumpMap: map(h), bumpScale: .025, roughness: 1, metalness: 0 });
         })();
-        const gr = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), groundSurface); gr.position.y = -.02; gr.rotation.x = -Math.PI / 2; EXTERIOR.add(gr);
+        const gr = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), groundSurface); gr.position.y = -.02; gr.rotation.x = -Math.PI / 2; EXTERIOR.add(gr); const GROUND = gr;
         /* Sela paving memakai tanah halaman yang sama agar tekstur tersambung. */
         gr.receiveShadow = true;
         const FL = 4.3, SL = 0x7a6a4f, CR = 0xe9e1d2;
@@ -4849,6 +4849,89 @@
                 });
             } catch (e) { console.warn('etalase umkm', e) }
         }
+        /* Gabungkan mesh diam yang tampilannya sama (material serupa) menjadi satu mesh per material, agar paviliun
+           digambar dengan jauh lebih sedikit draw call. Semua objek tetap tampil; yang dilewati: sprite, lampu,
+           InstancedMesh, objek tersembunyi, material transparan, dan objek bertanda userData.noMerge. */
+        function mergeStaticMeshes(root) {
+            const BASE_OBC = THREE.Material.prototype.onBeforeCompile, matKey = new Map(), canon = new Map();
+            const hex = c => c ? c.getHexString() : '-', tid = t => t ? t.uuid : '-';
+            // material berbeda objek tapi isinya sama (mis. dibuat ulang per kotak) diperlakukan sebagai satu material
+            const keyOf = m => {
+                if (matKey.has(m)) return matKey.get(m);
+                let k = m.uuid;
+                if (!m.isShaderMaterial && m.onBeforeCompile === BASE_OBC && !m.userData.noMerge)
+                    k = [m.type, hex(m.color), hex(m.emissive), m.emissiveIntensity, tid(m.map), tid(m.emissiveMap), tid(m.normalMap), tid(m.alphaMap), tid(m.bumpMap), tid(m.roughnessMap),
+                        m.roughness, m.metalness, m.side, m.opacity, m.alphaTest, m.vertexColors, m.flatShading, m.wireframe, m.depthWrite, m.depthTest, m.fog, m.toneMapped, m.polygonOffset, m.polygonOffsetFactor, m.shininess, hex(m.specular)].join('|');
+                matKey.set(m, k); if (!canon.has(k)) canon.set(k, m); return k
+            };
+            const shown = o => { for (let p = o; p && p !== root; p = p.parent) if (!p.visible) return false; return true };
+            root.updateMatrixWorld(true);
+            const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), buckets = new Map(), used = new Set(), users = new Map();
+            root.traverse(o => { if (o.isMesh && o.geometry) users.set(o.geometry, (users.get(o.geometry) || 0) + 1) });
+            root.traverse(o => {
+                if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.userData.noMerge || !shown(o) || !o.visible) return;
+                const g = o.geometry; if (!g || !g.attributes.position || Object.keys(g.morphAttributes).length) return;
+                const mats = Array.isArray(o.material) ? o.material : [o.material];
+                const parts = Array.isArray(o.material) ? (g.groups.length ? g.groups : null) : [{ start: 0, count: Infinity, materialIndex: 0 }];
+                if (!parts || mats.some(m => !m || m.transparent || m.visible === false)) return;
+                const sig = (g.attributes.normal ? 'n' : '') + (g.attributes.uv ? 'u' : '') + (g.attributes.color ? 'c' : '') + '|' + o.castShadow + o.receiveShadow + o.renderOrder;
+                const M = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+                parts.forEach(p => {
+                    const m = mats[p.materialIndex]; if (!m) return; const k = keyOf(m) + '#' + sig;
+                    if (!buckets.has(k)) buckets.set(k, { mat: canon.get(keyOf(m)), hasN: !!g.attributes.normal, hasU: !!g.attributes.uv, hasC: !!g.attributes.color, cast: o.castShadow, recv: o.receiveShadow, ro: o.renderOrder, items: [] });
+                    buckets.get(k).items.push({ o, g, M, start: p.start, count: p.count })
+                });
+                used.add(o)
+            });
+            const merged = new Set(), solo = new Set(); let made = 0, removed = 0;
+            buckets.forEach(b => {
+                const owners = new Set(b.items.map(it => it.o)); if (owners.size < 2 && !Array.isArray([...owners][0].material)) { owners.forEach(o => solo.add(o)); return }   // satu objek bermaterial tunggal: biarkan apa adanya
+                const { hasN, hasU, hasC } = b;
+                const P = [], N = [], U = [], C = [], I = [], v = new THREE.Vector3(), nm = new THREE.Matrix3();
+                b.items.forEach(it => {
+                    const g = it.g, pa = g.attributes.position, na = g.attributes.normal, ua = g.attributes.uv, ca = g.attributes.color, ix = g.index;
+                    const total = ix ? ix.count : pa.count, s = Math.max(0, it.start), e = Math.min(total, s + it.count);
+                    if (e <= s) return;
+                    nm.getNormalMatrix(it.M); const flip = it.M.determinant() < 0, base = P.length / 3, remap = new Map();
+                    const vert = i => {
+                        let r = remap.get(i); if (r !== undefined) return r; r = base + remap.size; remap.set(i, r);
+                        v.fromBufferAttribute(pa, i).applyMatrix4(it.M); P.push(v.x, v.y, v.z);
+                        if (hasN) { v.fromBufferAttribute(na, i).applyMatrix3(nm).normalize(); N.push(v.x, v.y, v.z) }
+                        if (hasU) U.push(ua.getX(i), ua.getY(i));
+                        if (hasC) C.push(ca.getX(i), ca.getY(i), ca.getZ(i));
+                        return r
+                    };
+                    for (let t = s; t + 2 < e; t += 3) {
+                        const a = vert(ix ? ix.getX(t) : t), b2 = vert(ix ? ix.getX(t + 1) : t + 1), c = vert(ix ? ix.getX(t + 2) : t + 2);
+                        if (flip) I.push(a, c, b2); else I.push(a, b2, c)
+                    }
+                });
+                if (!I.length) return;
+                const geo = new THREE.BufferGeometry();
+                geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+                if (hasN) geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+                if (hasU) geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+                if (hasC) geo.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+                geo.setIndex(I); geo.computeBoundingSphere(); geo.computeBoundingBox();
+                const mm = new THREE.Mesh(geo, b.mat); mm.name = 'gabungan-statis'; mm.castShadow = b.cast; mm.receiveShadow = b.recv; mm.renderOrder = b.ro; mm.matrixAutoUpdate = false;
+                root.add(mm); made++;
+                owners.forEach(o => merged.add(o))
+            });
+            /* Buang mesh asli yang seluruh bagiannya sudah tergabung. Mesh yang punya anak diganti Object3D kosong
+               agar posisi anak-anaknya tetap sama. */
+            merged.forEach(o => {
+                if (solo.has(o) || !o.parent) return;
+                const par = o.parent;
+                if (o.children.length) {
+                    const st = new THREE.Object3D(); st.name = o.name; st.position.copy(o.position); st.quaternion.copy(o.quaternion); st.scale.copy(o.scale);
+                    while (o.children.length) st.add(o.children[0]);
+                    par.add(st)
+                }
+                par.remove(o); removed++;
+                users.set(o.geometry, users.get(o.geometry) - 1); if (users.get(o.geometry) === 0) o.geometry.dispose()
+            });
+            return { made, removed }
+        }
         /* Lapak per UMKM: booth ke-n = umkmPavilion.boothSlots[n-1]; UMKM memilih booth lewat kolom "booth" di umkm-katalog-data.js */
         const UMKM_BOOTH_TRIGGERS = [];
         if (umkmPavilion && window.UMKMKatalog && umkmPavilion.boothSlots) {
@@ -4862,6 +4945,11 @@
                 const u = UMKMKatalog.boothOf(t.n);
                 t.title = u ? '🛍️ [E] Booth ' + t.n + ' · ' + u.nama : '🏷️ [E] Booth ' + t.n + ' tersedia · ingin mengisi? lihat info';
             }));
+        }
+        /* Setelah seluruh isi lapak & etalase terbangun (dipanggil sekali saat data katalog siap), gabungkan mesh diamnya */
+        if (umkmPavilion) {
+            const gabung = () => { try { const r = mergeStaticMeshes(umkmPavilion.group); console.info('paviliun umkm: ' + r.removed + ' mesh digabung menjadi ' + r.made) } catch (e) { console.warn('gabung mesh paviliun', e) } };
+            if (window.UMKMKatalog) UMKMKatalog.onReady(() => setTimeout(gabung, 0)); else gabung();
         }
         const umkmPathDist = (px, pz) => {
             if (!umkmPavilion) return 1e9;
@@ -4912,25 +5000,75 @@
                 bush(bx, bz, q[2]);
             });
         }
-        /* rumput: model Grass.glb (tertanam di bawah halaman). Pendek & rapat: hamparan rapat mengikuti pemain + sebaran jarang di kejauhan */
+        /* rumput: helai-helai rumput prosedural (InstancedMesh, goyang angin dihitung di GPU).
+           Rumpun bergerombol mengikuti noise agar tidak tampak berulang seperti grid; rapat di sekitar pemain,
+           jarang & sangat ringan di kejauhan. Total ± 80 ribu segitiga (rumput lama ± 300 ribu). */
         addEventListener('load', () => {
             try {
-                const el = document.getElementById('grassData'); if (!el) return; const geo = mkTugu(el.textContent.trim()).geometry, gmat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }),
-                    d = new THREE.Object3D(), c = new THREE.Color(), TN = [0x9db08a, 0x8aa377, 0xa9b98a, 0x98a374], hs = (i, j, k) => { const h = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return h - Math.floor(h) };
-                const far = new THREE.InstancedMesh(geo, gmat, 2500); let n = 0, tr = 0;
-                while (n < 2500 && tr++ < 40000) { const x = (rnd() - .5) * 110, z = -30 + rnd() * 80; if (!free(x, z, .3)) continue; const k = .5 + rnd() * .4; d.position.set(x, 0, z); d.rotation.set(0, rnd() * 6.28, 0); d.scale.set(k * (.8 + rnd() * .5), .2 + rnd() * .15, k * (.8 + rnd() * .5)); d.updateMatrix(); far.setMatrixAt(n, d.matrix); far.setColorAt(n++, c.set(TN[Math.floor(rnd() * 4)])) }
-                far.count = n; far.instanceMatrix.needsUpdate = true; if (far.instanceColor) far.instanceColor.needsUpdate = true; far.frustumCulled = false; EXTERIOR.add(far);
-                const MAXN = 5600, R = 14, S = .36, dense = new THREE.InstancedMesh(geo, gmat, MAXN); dense.frustumCulled = false; dense.receiveShadow = true; EXTERIOR.add(dense); let lx = 1e9, lz = 1e9;
-                function refill(cx, cz) {
-                    let m = 0; const i0 = Math.floor((cx - R) / S), i1 = Math.ceil((cx + R) / S), j0 = Math.floor((cz - R) / S), j1 = Math.ceil((cz + R) / S);
-                    for (let i = i0; i <= i1 && m < MAXN; i++)for (let j = j0; j <= j1 && m < MAXN; j++) {
-                        const h1 = hs(i, j, 1), h2 = hs(i, j, 2), x = (i + .5 + (h1 - .5) * .9) * S, z = (j + .5 + (h2 - .5) * .9) * S, dd = Math.hypot(x - cx, z - cz); if (dd > R || !free(x, z, .15)) continue;
-                        const f = Math.min(1, (R - dd) / 3), h3 = hs(i, j, 3), h4 = hs(i, j, 4); d.position.set(x, 0, z); d.rotation.set(0, h3 * 6.28, 0); d.scale.set(f * (.5 + h4 * .35), f * (.16 + h1 * .13), f * (.5 + h2 * .35)); d.updateMatrix(); dense.setMatrixAt(m, d.matrix); dense.setColorAt(m++, c.set(TN[Math.floor(hs(i, j, 5) * 4)]))
+                const GU = { uTime: { value: 0 } }, d = new THREE.Object3D(), c = new THREE.Color(),
+                    hs = (i, j, k) => { const h = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return h - Math.floor(h) },
+                    vn = (x, z) => { const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz, u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz); return (hs(ix, iz, 9) * (1 - u) + hs(ix + 1, iz, 9) * u) * (1 - v) + (hs(ix, iz + 1, 9) * (1 - u) + hs(ix + 1, iz + 1, 9) * u) * v },
+                    // kerapatan 0..1: petak rumput lebat berselang tanah yang lebih terbuka
+                    dens = (x, z) => Math.min(1, Math.max(0, (vn(x * .19, z * .19) * .65 + vn(x * .57 + 13, z * .57) * .35 - .22) * 2.3)),
+                    TINT = [0xffffff, 0xeef6d6, 0xf6efcc, 0xdbe8c2, 0xe8f0d0];
+                /* Satu rumpun = beberapa helai melengkung keluar; warna gelap di pangkal, hijau muda/kekuningan di ujung. */
+                function tuft(nb, segs, seed, hMin, hMax, spread) {
+                    let sd = seed; const r = () => { sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0; return sd / 4294967296 };
+                    const P = [], C = [], W = [], I = [], base = new THREE.Color(0x35511d), mid = new THREE.Color(0x6a9632), tA = new THREE.Color(0xc4d77a), tB = new THREE.Color(0xd8cd8c), col = new THREE.Color();
+                    for (let b = 0; b < nb; b++) {
+                        const a = r() * 6.283, off = Math.sqrt(r()) * spread, ox = Math.cos(a) * off, oz = Math.sin(a) * off, h = hMin + r() * (hMax - hMin), w = .014 + r() * .012,
+                            lean = .12 + r() * .5, face = a + (r() - .5) * 1.4, lx = Math.cos(a), lz = Math.sin(a), px = -Math.sin(face), pz = Math.cos(face), tip = r() < .25 ? tB : tA, v0 = P.length / 3;
+                        for (let s = 0; s <= segs; s++) {
+                            const t = s / segs, y = h * t, bend = lean * h * t * t, cx = ox + lx * bend, cz = oz + lz * bend;
+                            col.copy(base).lerp(mid, Math.min(1, t * 1.7)); if (t > .5) col.lerp(tip, (t - .5) / .5);
+                            if (s < segs) { const ww = w * (1 - t * .8); P.push(cx - px * ww, y, cz - pz * ww, cx + px * ww, y, cz + pz * ww); C.push(col.r, col.g, col.b, col.r, col.g, col.b); W.push(t, t) }
+                            else { P.push(cx, y, cz); C.push(col.r, col.g, col.b); W.push(t) }
+                        }
+                        for (let s = 0; s < segs; s++) { const i = v0 + s * 2; if (s < segs - 1) I.push(i, i + 1, i + 2, i + 1, i + 3, i + 2); else I.push(i, i + 1, i + 2) }
                     }
-                    dense.count = m; dense.instanceMatrix.needsUpdate = true; if (dense.instanceColor) dense.instanceColor.needsUpdate = true
+                    const g = new THREE.BufferGeometry(), N = new Float32Array(P.length);
+                    for (let i = 1; i < N.length; i += 3) N[i] = 1;   // normal tegak: helai terang merata seperti rumput sungguhan
+                    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+                    g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('aW', new THREE.Float32BufferAttribute(W, 1)); g.setIndex(I); g.computeBoundingSphere();
+                    return g
                 }
-                WIND.push(t => { if (Math.hypot(me.x - lx, me.z - lz) > 1.5) { lx = me.x; lz = me.z; refill(lx, lz) } })
-            } catch (e) { }
+                const gmat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+                gmat.onBeforeCompile = sh => {
+                    sh.uniforms.uTime = GU.uTime;
+                    sh.vertexShader = 'uniform float uTime;\nattribute float aW;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+                    #ifdef USE_INSTANCING
+                        vec2 gp = vec2(instanceMatrix[3][0], instanceMatrix[3][2]);
+                    #else
+                        vec2 gp = vec2(0.0);
+                    #endif
+                    float gs = sin(uTime * 1.5 + gp.x * .33 + gp.y * .27) * .65 + sin(uTime * 2.6 + gp.x * .9 - gp.y * .6) * .22;
+                    transformed.x += gs * aW * aW * .075; transformed.z += gs * aW * aW * .03;`)
+                };
+                const mk = (geo, n) => { const m = new THREE.InstancedMesh(geo, gmat, n); m.frustumCulled = false; m.receiveShadow = true; EXTERIOR.add(m); return m };
+                const put = (m, k, x, z, ry, sxz, sy, tint) => { d.position.set(x, 0, z); d.rotation.set(0, ry, 0); d.scale.set(sxz, sy, sxz); d.updateMatrix(); m.setMatrixAt(k, d.matrix); m.setColorAt(k, c.set(tint)) };
+                const done = (m, n) => { m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true };
+                /* sebaran jauh: rumpun 3 helai, statis */
+                const far = mk(tuft(6, 2, 911, .6, 1, .15), 2600); let n = 0, tr = 0;
+                while (n < 2600 && tr++ < 60000) {
+                    const x = (rnd() - .5) * 110, z = -30 + rnd() * 80, k = dens(x, z); if (rnd() > .08 + k * .92 || !free(x, z, .3)) continue;
+                    const s = .38 + rnd() * .22 + k * .25; put(far, n++, x, z, rnd() * 6.28, s * (1.1 + rnd() * .5), s, TINT[Math.floor(rnd() * TINT.length)])
+                }
+                done(far, n);
+                /* hamparan rapat di sekitar pemain: rumpun utama 7 helai + helai liar tinggi */
+                const R = 12, S = .36, MA = 3200, MB = 900, gA = mk(tuft(13, 3, 4242, .45, 1, .14), MA), gB = mk(tuft(6, 3, 777, .7, 1, .08), MB); let lx = 1e9, lz = 1e9;
+                function refill(cx, cz) {
+                    let a = 0, b = 0; const i0 = Math.floor((cx - R) / S), i1 = Math.ceil((cx + R) / S), j0 = Math.floor((cz - R) / S), j1 = Math.ceil((cz + R) / S);
+                    for (let i = i0; i <= i1; i++)for (let j = j0; j <= j1; j++) {
+                        const x = (i + .5 + (hs(i, j, 1) - .5) * .95) * S, z = (j + .5 + (hs(i, j, 2) - .5) * .95) * S, dd = Math.hypot(x - cx, z - cz); if (dd > R) continue;
+                        const k = dens(x, z); if (hs(i, j, 6) > .08 + k * .92 || !free(x, z, .15)) continue;
+                        const f = Math.min(1, (R - dd) / 3), s = f * (.28 + hs(i, j, 3) * .2 + k * .26), tint = TINT[Math.floor(hs(i, j, 5) * TINT.length)];
+                        if (a < MA) put(gA, a++, x, z, hs(i, j, 4) * 6.28, s * (1 + hs(i, j, 7) * .4), s, tint);
+                        if (b < MB && hs(i, j, 8) < .3 * k) put(gB, b++, x + .12, z - .08, hs(i, j, 9) * 6.28, s * 1.05, s * 1.35, tint)
+                    }
+                    done(gA, a); done(gB, b)
+                }
+                WIND.push(t => { GU.uTime.value = t; if (Math.hypot(me.x - lx, me.z - lz) > 1.5) { lx = me.x; lz = me.z; refill(lx, lz) } })
+            } catch (e) { console.warn('rumput', e) }
         });
         /* bunga (satu draw call) */
         {
@@ -4981,49 +5119,7 @@
                 vertices.needsUpdate = true; bg.computeVertexNormals(); bn.rotation.y = Math.sin(t * .9 + phase) * .16
             }; flutter(0); WIND.push(flutter)
         }));
-        /* Awan kumulus: tekstur kepadatan berlapis, tepian uap, dan pencahayaan senja. */
-        {
-            // Tekstur dibentuk sekali; sprite berbagi material agar animasi tetap ringan.
-            let seed = 7823; const cr = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296 };
-            const hash = (x, y) => { let n = Math.imul(x, 374761393) + Math.imul(y, 668265263); n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) >>> 0) / 4294967295 };
-            const noise = (x, y) => {
-                const ix = Math.floor(x), iy = Math.floor(y); let fx = x - ix, fy = y - iy; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
-                return (hash(ix, iy) * (1 - fx) + hash(ix + 1, iy) * fx) * (1 - fy) + (hash(ix, iy + 1) * (1 - fx) + hash(ix + 1, iy + 1) * fx) * fy
-            };
-            const fbm = (x, y) => noise(x, y) * .57 + noise(x * 2.07 + 17, y * 2.07) * .28 + noise(x * 4.13, y * 4.13 + 9) * .15;
-            const materials = Array.from({ length: 5 }, (_, variant) => {
-                const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 256;
-                const ctx = canvas.getContext('2d'), pixels = ctx.createImageData(512, 256), lobes = [];
-                // Large rising towers and a flatter, wispy base give each cloud its own silhouette.
-                for (let j = 0; j < 10; j++)lobes.push({ x: .16 + j * .071 + (cr() - .5) * .04, y: .48 + cr() * .16, rx: .09 + cr() * .07, ry: .12 + cr() * .19 });
-                lobes.push({ x: .49, y: .67, rx: .34, ry: .10 }, { x: .42 + cr() * .16, y: .36, rx: .13, ry: .25 });
-                const offset = variant * 31.7;
-                const density = (u, v) => {
-                    const warp = fbm(u * 19 + offset, v * 14) - .5; let d = 0;
-                    for (const l of lobes) { const dx = (u - l.x) / l.rx, dy = (v - l.y) / l.ry; d = Math.max(d, 1 - dx * dx - dy * dy) }
-                    return Math.max(0, Math.min(1, (d + warp * .48 - .08) * 2.4))
-                };
-                for (let y = 0; y < 256; y++)for (let x = 0; x < 512; x++) {
-                    const u = x / 511, v = y / 255, d = density(u, v); if (!d) continue;
-                    const detail = fbm(u * 35 + offset, v * 24), above = density(u - .018, v - .045);
-                    // Warm sunlit rims, cooler dense undersides, and softly shaded internal billows.
-                    const light = Math.max(0, Math.min(1, .74 - v * .58 + (d - above) * .65 + (detail - .5) * .22));
-                    const edge = Math.min(1, Math.min(u, 1 - u, v, 1 - v) * 22), alpha = (1 - Math.exp(-d * 2.6)) * edge;
-                    const i = (y * 512 + x) * 4;
-                    pixels.data[i] = 167 + light * 87; pixels.data[i + 1] = 137 + light * 84; pixels.data[i + 2] = 153 + light * 43; pixels.data[i + 3] = alpha * 245;
-                }
-                ctx.putImageData(pixels, 0, 0); const map = new THREE.CanvasTexture(canvas); map.minFilter = THREE.LinearFilter;
-                return new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, fog: false, opacity: .93 });
-            });
-            for (let i = 0; i < 18; i++) {
-                const cloud = new THREE.Sprite(materials[i % materials.length]), a = i * Math.PI * 2 / 18 + (cr() - .5) * .21;
-                const radius = 85 + cr() * 35, height = 17 + cr() * 22, width = 24 + cr() * 21, speed = .12 + cr() * .13;
-                const x = Math.cos(a) * radius, z = Math.sin(a) * radius;
-                cloud.scale.set(width, width * .5 * (.76 + cr() * .24), 1); cloud.position.set(x, height, z); EXTERIOR.add(cloud);
-                // Slow prevailing wind instead of rotating solid-looking clusters around the scene.
-                WIND.push(t => { cloud.position.x = ((x + t * speed + 145) % 290 + 290) % 290 - 145 });
-            }
-        }
+        /* awan kini digambar langsung di kubah langit (shader), tidak lagi memakai sprite */
         /*FENCE*/
         TG = EXTERIOR;
         {
@@ -5076,12 +5172,46 @@
         {
             const gt = c => { const k = document.createElement('canvas'); k.width = k.height = 128; const x = k.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64); g.addColorStop(0, 'rgba(' + c + ',1)'); g.addColorStop(.25, 'rgba(' + c + ',.45)'); g.addColorStop(1, 'rgba(' + c + ',0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(k) }, GT = {};
             const glow = (c, sz, x, y, z, op, par = EXTERIOR) => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: GT[c] || (GT[c] = gt(c)), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: op || 1, fog: false })); sp.scale.set(sz, sz, 1); sp.position.set(x, y, z); par.add(sp); return sp };
-            /* langit bergradasi + matahari bercahaya */
-            const sk = document.createElement('canvas'); sk.width = 4; sk.height = 256; { const x = sk.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 256); g.addColorStop(0, '#2b3466'); g.addColorStop(.22, '#5a4a86'); g.addColorStop(.38, '#c27a86'); g.addColorStop(.46, '#f0a460'); g.addColorStop(.5, '#f7bb78'); g.addColorStop(1, '#f2c38a'); x.fillStyle = g; x.fillRect(0, 0, 4, 256) }
-            const dome = new THREE.Mesh(new THREE.SphereGeometry(380, 24, 16), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sk), side: THREE.BackSide, fog: false, depthWrite: false })); dome.renderOrder = -2; EXTERIOR.add(dome);
-            scene.fog.color.set(0xdc9c62); scene.background.set(0xdc9c62);
-            const SD = new THREE.Vector3(-14, 7, 9).normalize(), sunG = glow('255,160,80', 190, 0, 0, 0, .95), sunC = glow('255,238,200', 40, 0, 0, 0, 1);
-            WIND.push(t => { dome.position.copy(cam.position); sunG.position.copy(cam.position).addScaledVector(SD, 320); sunC.position.copy(sunG.position) });
+            /* langit senja: gradasi jingga-ungu + awan kumulus prosedural di shader (tanpa tekstur, bergerak pelan tertiup angin) */
+            const SD = new THREE.Vector3(-14, 7, 9).normalize(), HAZE = 0xdc9c62;
+            scene.fog.color.set(HAZE); scene.background.set(HAZE);
+            const SKY_U = { uTime: { value: 0 }, uSun: { value: SD }, uOct: { value: perfTier >= 2 ? 4 : 6 }, uCov: { value: .35 } };   // uCov kecil = awan lebih banyak
+            const dome = new THREE.Mesh(new THREE.SphereGeometry(380, 32, 16), new THREE.ShaderMaterial({
+                uniforms: SKY_U, side: THREE.BackSide, depthWrite: false, fog: false,
+                vertexShader: 'varying vec3 vDir; void main(){ vDir = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+                fragmentShader: `
+                    uniform float uTime; uniform vec3 uSun; uniform float uOct; uniform float uCov; varying vec3 vDir;
+                    float hh(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+                    float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+                        return mix(mix(hh(i), hh(i + vec2(1.0, 0.0)), f.x), mix(hh(i + vec2(0.0, 1.0)), hh(i + vec2(1.0, 1.0)), f.x), f.y); }
+                    float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < 6; i++){ if (float(i) >= uOct) break; s += a * vn(p); p = p * 2.03 + vec2(17.1, 9.3); a *= 0.5; } return s; }
+                    float cloud(vec2 uv, float base){ return smoothstep(uCov, uCov + 0.23, fbm(uv * 1.5 + base * 1.2) * 0.58 + base * 0.66); }
+                    void main(){
+                        vec3 d = normalize(vDir); float y = max(d.y, 0.0);
+                        // gradasi senja: jingga keemasan di cakrawala -> merah muda -> ungu -> biru tua di puncak
+                        vec3 hor = vec3(0.97, 0.73, 0.47);
+                        vec3 col = mix(hor, vec3(0.94, 0.64, 0.38), smoothstep(0.0, 0.08, y));
+                        col = mix(col, vec3(0.76, 0.48, 0.53), smoothstep(0.08, 0.22, y));
+                        col = mix(col, vec3(0.35, 0.29, 0.53), smoothstep(0.22, 0.48, y));
+                        col = mix(col, vec3(0.17, 0.20, 0.40), smoothstep(0.48, 1.0, y));
+                        float sd = max(dot(d, uSun), 0.0);
+                        col += vec3(1.0, 0.62, 0.30) * (pow(sd, 6.0) * 0.35 + pow(sd, 60.0) * 0.4);
+                        if (d.y > 0.0) {
+                            vec2 uv = d.xz / (d.y + 0.10) * 0.38 + vec2(uTime * 0.0035, uTime * 0.0014);
+                            float base = fbm(uv * 0.55);
+                            float c = cloud(uv, base), cs = cloud(uv + uSun.xz * 0.06, base);
+                            float lit = clamp(1.0 - (cs - c) * 2.2 - c * 0.12, 0.35, 1.0);
+                            // awan senja: sisi terkena matahari jingga keemasan, bagian bawah ungu keabuan
+                            vec3 cc = mix(vec3(0.42, 0.33, 0.45), mix(vec3(0.98, 0.70, 0.52), vec3(1.0, 0.86, 0.66), y), lit) + vec3(1.0, 0.55, 0.25) * pow(sd, 4.0) * 0.45;
+                            col = mix(col, cc, c * smoothstep(0.0, 0.25, d.y) * 0.96);
+                            col = mix(col, hor, (1.0 - smoothstep(0.0, 0.13, d.y)) * 0.55);
+                        }
+                        gl_FragColor = vec4(col, 1.0);
+                    }`
+            }));
+            dome.renderOrder = -2; EXTERIOR.add(dome);
+            const sunG = glow('255,160,80', 190, 0, 0, 0, .95), sunC = glow('255,238,200', 40, 0, 0, 0, 1);
+            WIND.push(t => { SKY_U.uTime.value = t; dome.position.copy(cam.position); sunG.position.copy(cam.position).addScaledVector(SD, 320); sunC.position.copy(sunG.position) });
             /* berkas cahaya di dalam ruangan */
             const st = (() => {
                 const k = document.createElement('canvas'); k.width = 32; k.height = 128; const x = k.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 128); g.addColorStop(0, 'rgba(255,236,190,.9)'); g.addColorStop(1, 'rgba(255,236,190,0)'); x.fillStyle = g; x.fillRect(0, 0, 32, 128);
@@ -7073,10 +7203,100 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
             $('ldfill').style.width = shown + '%'; $('ldmsg').textContent = 'Memuat museum… ' + Math.round(shown) + '%';
             if (shown >= 99.5) { clearInterval(ldT); clearInterval(tipT); window.__ready = true; showLayer('menu'); $('loading').classList.add('hide'); setTimeout(() => { $('loading').style.display = 'none' }, 700) }
         }, 80);
+        /* ---------- Kesan "sudah lama berdiri" di luar gedung (tanpa tekstur baru, tanpa tambahan draw call berarti) ----------
+           1) noda tanah & lembap di kaki dinding, tiang, tangga, pagar, dan batang pohon (gradasi di shader menurut tinggi dunia)
+           2) bayangan kontak lembut di kaki bangunan, paviliun, pohon, dan tiang lampu
+           3) tanah dicampur sampel kedua yang diputar + variasi warna skala besar agar pola 4 m tidak tampak berulang */
+        addEventListener('load', () => setTimeout(() => {
+            try {
+                const NOISE = `
+                    float gHash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+                    float gNoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+                        return mix(mix(gHash(i), gHash(i + vec2(1.0, 0.0)), f.x), mix(gHash(i + vec2(0.0, 1.0)), gHash(i + vec2(1.0, 1.0)), f.x), f.y); }`;
+                const VERT_WP = s => 'varying vec3 vGW;\n' + s.replace('#include <project_vertex>', `#include <project_vertex>
+                    vec4 gwp = vec4(transformed, 1.0);
+                    #ifdef USE_INSTANCING
+                        gwp = instanceMatrix * gwp;
+                    #endif
+                    vGW = (modelMatrix * gwp).xyz;`);
+                /* 1) noda kaki dinding */
+                const BASE_OBC = THREE.Material.prototype.onBeforeCompile, done = new WeakSet(), skip = new Set([INTERIOR, BG_INTERIOR, hero && hero.g].filter(Boolean));
+                const grime = m => {
+                    m.onBeforeCompile = sh => {
+                        sh.vertexShader = VERT_WP(sh.vertexShader);
+                        sh.fragmentShader = 'varying vec3 vGW;\n' + NOISE + '\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+                        {
+                            float gn = gNoise(vGW.xz * 1.7 + vGW.y * 0.6) * 0.65 + gNoise(vGW.xz * 6.0) * 0.35;
+                            float gh = 0.35 + 0.45 * gn;                                  // tinggi noda tidak rata: 35–80 cm (di bawah lantai paviliun 0,9 m)
+                            float g = 1.0 - smoothstep(0.0, gh, vGW.y);
+                            g = pow(g, 1.6) * (0.6 + 0.4 * gNoise(vGW.xz * 11.0 + vGW.y * 9.0));
+                            // lumpur kering keabuan (terlihat jelas juga pada kayu gelap) + sedikit lebih gelap tepat di tanah
+                            vec3 dirt = mix(diffuseColor.rgb * 0.72, vec3(0.20, 0.165, 0.115), 0.6) * (0.8 + 0.2 * smoothstep(0.0, 0.12, vGW.y));
+                            diffuseColor.rgb = mix(diffuseColor.rgb, dirt, clamp(g, 0.0, 1.0) * 0.85);
+                        }`)
+                    };
+                    m.customProgramCacheKey = () => 'noda-kaki-' + m.type;
+                    m.needsUpdate = true; done.add(m)
+                };
+                const walk = o => {
+                    if (skip.has(o)) return;
+                    if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !o.userData.noGrime && o !== GROUND) {
+                        (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
+                            if (!m || done.has(m) || m.transparent || m.vertexColors || m.onBeforeCompile !== BASE_OBC) return;
+                            if (!(m.isMeshStandardMaterial || m.isMeshLambertMaterial || m.isMeshPhongMaterial)) return;
+                            grime(m)
+                        })
+                    }
+                    o.children.forEach(walk)
+                };
+                walk(scene);
+
+                /* 2) bayangan kontak */
+                const shadowMat = (halfX, halfZ, fall, op) => new THREE.ShaderMaterial({
+                    uniforms: { uHalf: { value: new THREE.Vector2(halfX, halfZ) }, uFall: { value: fall }, uOp: { value: op } },
+                    transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
+                    vertexShader: 'varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+                    fragmentShader: `uniform vec2 uHalf; uniform float uFall, uOp; varying vec2 vP;
+                        void main(){ vec2 q = abs(vP) - uHalf; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+                            float a = 1.0 - smoothstep(-uFall * 0.6, uFall, d); gl_FragColor = vec4(0.04, 0.025, 0.01, a * a * uOp); }`
+                });
+                const rectShadow = (cx, cz, w, d, ry, fall, op) => {
+                    const hx = w / 2, hz = d / 2, m = new THREE.Mesh(new THREE.PlaneGeometry(w + fall * 2.4, d + fall * 2.4), shadowMat(hx, hz, fall, op));
+                    m.rotation.set(-Math.PI / 2, 0, ry); m.position.set(cx, .012, cz); m.renderOrder = 1; EXTERIOR.add(m); return m
+                };
+                rectShadow(0, MZ(-18.1) / 2 + 9.0 / 2, 53.4, 9.0 - MZ(-18.1), 0, 1.6, .55);                 // gedung museum
+                if (umkmPavilion) { const b = umkmPavilion.bounds; rectShadow(b.cx, b.cz, b.w, b.d, b.rotationY, 1.0, .5) }
+                // bayangan bulat: satu InstancedMesh untuk pohon, tiang lampu, dan rintangan lain di permukaan tanah
+                const blobTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+                    g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(.45, 'rgba(0,0,0,.6)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c) })();
+                const spots = obstacles.filter(o => (o.length < 3 || o[2] === 0) && !(umkmPavilion && umkmPavilion.isInFootprint(o[0], o[1], .2)));
+                if (spots.length) {
+                    const bm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2),
+                        new THREE.MeshBasicMaterial({ color: 0x0a0602, alphaMap: blobTex, transparent: true, opacity: .42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), spots.length);
+                    const dd = new THREE.Object3D();
+                    spots.forEach((o, i) => { const r = (o[3] || .55) * 2.6; dd.position.set(o[0], .014, o[1]); dd.scale.set(r, 1, r); dd.updateMatrix(); bm.setMatrixAt(i, dd.matrix) });
+                    bm.instanceMatrix.needsUpdate = true; bm.renderOrder = 1; EXTERIOR.add(bm)
+                }
+
+                /* 3) tanah tanpa pola berulang */
+                const gm = GROUND.material;
+                gm.onBeforeCompile = sh => {
+                    sh.vertexShader = VERT_WP(sh.vertexShader);
+                    sh.fragmentShader = 'varying vec3 vGW;\n' + NOISE + '\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+                    {
+                        vec2 wq = vGW.xz;
+                        vec4 t2 = mapTexelToLinear(texture2D(map, mat2(0.8, -0.6, 0.6, 0.8) * wq * 0.173 + 0.37));
+                        float sw = smoothstep(0.3, 0.7, gNoise(wq * 0.09) * 0.7 + gNoise(wq * 0.31) * 0.3);
+                        diffuseColor.rgb = mix(diffuseColor.rgb, t2.rgb, sw);
+                        float mv = gNoise(wq * 0.045) * 0.6 + gNoise(wq * 0.13) * 0.4;           // petak kering kekuningan vs hijau lembap
+                        diffuseColor.rgb *= mix(vec3(1.10, 1.02, 0.80), vec3(0.84, 0.97, 0.84), mv);
+                    }`)
+                };
+                gm.customProgramCacheKey = () => 'tanah-acak'; gm.needsUpdate = true
+            } catch (e) { console.warn('pelapukan luar', e) }
+        }, 0));
         if ('serviceWorker' in navigator) { const had = !!navigator.serviceWorker.controller; navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !window.__rl && !started) { window.__rl = 1; location.reload() } }); addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { })) }
     </script>
-    <script type="text/plain"
-        id="grassData">XAAAAIoAAADjJoK+uWl1uxB/AL5Zc+A+tXqAPyKAZD62sh3A6njvxx3A6njpv///tCW8uv//tCUYrXgA9Y+NzXgA9Y9Iy1pA9Y9dr1pA9Y9dr1pA9Y9Iy1pA9Y9tyTyA9Y83sTyA9Y83sTyA9Y9tyTyA9Y/vxx3A6ni2sh3A6nhASNu+S3ZASNu+mlgAADPmXWIAADPmiGwmcXgAhIEmcXgAYU0mcVpAnVEmcVpASH0mcVpASH0mcVpAnVEmcTyATVQmcTyAmHomcTyAmHomcTyATVRASNu+mlhASNu+S3bQspbDUOE4npbDUOELpcD////9q8D////vtXgA6tUZm3gA6tWEml8/2MKEtl8/2MKEtl8/2MKEml8/2MKdmzyA6tVrtTyA6tVrtTyA6tWdmzyA6tU4npbDUOHQspbDUOEUlQAA1CsUlQAAgFNei+c+LVRei+c+Jis5kJKFkS05kJKFwlHzsrfF0UrzsrfFgjRei+c+Jitei+c+LVQ5kJKFwlE5kJKFkS19nB3ALU1/qx3Asi/fh///AAA2hP//MQfQoHgARmXDt3gAMDgotlpAVztrolpAH2JrolpAH2IotlpAVzvZtDyA6j26ozyAjF+6ozyAjF/ZtDyA6j1/qx3Asi99nB3ALU1s0Nu+2X+8xdu+2ZRW/DPmT/L//zPmHuuKt3gAGT/GpHgA92NMplpA+GAEtlpAF0IEtlpAF0JMplpA+GBEpzyAEl8NtTyA/kMNtTyA/kNEpzyAEl+8xdu+2ZRs0Nu+2X8AI3oAI3oAI3oAI3oAAH8AAH8AAH8AAH8AAH8AAH8AAH8AAH8ACn8ACn8ACn8ACn9jTwBjTwBjTwBjTwB/AAB/AAB/AAB/AAB/AAB/AAB/AAB/AAB6IwB6IwB6IwB6IwAADoIADoIADoIADoIA94EA94EA94EA94EACIEACIEACIEACIEABYEABYEABYEABYGB9wCB9wCB9wCB9wCEHQCEHQCEHQCEHQCBBACBBACBBACBBABWI1ZWI1ZWI1ZWI1ZaAFpaAFpaAFpaAFpaAFpaAFpaAFpaAFpaClpaClpaClpaClq6T7q6T7q6T7q6T7qmAKamAKamAKamAKamAKamAKamAKamAKaqI6qqI6qqI6qqI6p7uVF7uVGV1l+V1l8sYicsYidGfzVGfzVGfzVGfzVgnENgnENgnENgnEN7uVF7uVF+vlN+vlOP0FyP0FwtZSgtZShIgzZIgzZIgzZIgzZkoUVkoUVkoUVkoUV+vlN+vlN2sU52sU6Oy1qOy1oqXSUqXSVCeDJCeDJCeDJCeDJclD9clD9clD9clD92sU52sU4rYSYrYSZFfTRFfTRinURinUR8ulJ8ulJFfTRFfTRinURinUSDxVeDxVeg5Gag5GYvaSkvaSlLhzhLhzhLhzhLhzhnpkdnpkdnpkdnpkeDxVeDxVeDxVaDxVaU2GCU2GAvaSkvaSlLhzhLhzhLhzhLhzhnpkdnpkdnpkdnpkeDxVaDxVYAAAEAAgAAAAIAAwAEAAUABgAEAAYABwAIAAkACgAIAAoACwAMAA0ADgAMAA4ADwAQABEAEgAQABIAEwAUABUAFgAUABYAFwAYABkAGgAYABoAGwAcAB0AHgAcAB4AHwAgACEAIgAgACIAIwAkACUAJgAkACYAJwAoACkAKgAoACoAKwAsAC0ALgAsAC4ALwAwADEAMgAwADIAMwA0ADUANgA0ADYANwA4ADkAOgA4ADoAOwA8AD0APgA8AD4APwBAAEEAQgBAAEIAQwBEAEUARgBEAEYARwBIAEkASgBIAEoASwBMAE0ATgBMAE4ATwBQAFEAUgBQAFIAUwBUAFUAVgBUAFYAVwBYAFkAWgBYAFoAWwA=</script>
     <script type="text/plain"
         id="pebData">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TQA+AFQAPgBRAEcAUAA8AEcAPAAfAEwANQA9ADIAIgASADIAEgAdAB4AOwAzACQANABLACQASwBEAEMALwANAEMADQAjAAwALgAlAAwAJQAYAAsAAQARAAsAEQAhAAAACgAXAAAAFwAFAAQAFgAaAAQAGgAOABwAGQAmABwAJgA3ACcAPwA4ADYAKgAPADYADwAbADkAZABdADkAXQArAF4AZQB2AF4AdgB/AHgAkACWAHgAlgCCAHcAZgA6AHcAOgBBAEAAmQCPAEAAjwB1AI4AmACiAKUAtgCXAKUAlwCRALUApADhALUA4QD+AOIA+gAFAeIABQH/AAYB+wD3AAYB9wAJAQgB9gDrAAgB6wADAagAvQCvAK4AvADVAK4A1QDMAMsA1ADoAMsA6ADdAKYArABXAKYAVwBrAE8AVgCrAE8AqwBwAG4AYQBFAG4ARQBOAGIAWQAwAGIAMABGAFwAagApAFwAKQAxAGcAmgBCAGcAQgAoAMEAnwDYAMEA2ADNAKAAaQBbAKAAWwCIANkAoQCJANkAiQDIAJsAaACeAJsAngDAAIcAWgBjAIcAYwBvAHEArQDJAHEAyQCKAPMA3gDpAPMA6QD1AO8A8gD0AO8A9AD5ANMA7gD4ANMA+ADgANAAnADCAN8AowCdAN8AnQDSAMMAzgDsAMMA7ADRAM8A2gDwAM8A8ADtANsAygDcANsA3ADxALAA4wAGALkAfABJALkASQAUALcAkgB5AOQAxAACAOQAAgAHAEoAIAAVAF8AsQAIAF8ACAAsAAkAEAAtAAEB5QCyAAEBsgD9AGAAgQC0AIAAlQCzABMAAwDFABMAxQC4AAcBAAH8AAcB/AAEAQ==</script>
     <script type="text/plain"
