@@ -772,7 +772,8 @@
                 style="display:none" onclick="openBatikGame()">Mulai Membatik</button><button class="btn" id="dgamelan"
                 style="display:none" onclick="openGamelanGame()">Mainkan alat musik</button><button class="btn"
                 id="dsyair" style="display:none" onclick="toggleSyair()">🎵 Dengarkan syair gulung</button><button
-                class="btn" id="dpawan" style="display:none">Lomba sampan</button><button class="btn" id="daleale"
+                class="btn" id="dpawan" style="display:none">Lomba sampan</button><button class="btn" id="dsumpit"
+                style="display:none" onclick="openSumpitGame()">🎯 Coba menyumpit</button><button class="btn" id="daleale"
                 style="display:none">Cari Ale-ale</button><button class="b2" id="dcard">Lihat kartu</button><button
                 class="btn" id="dnext">Lanjut ▶</button></div>
     </div>
@@ -875,6 +876,7 @@
                 musik</button>
             <button class="btn" id="csyair" style="display:none" onclick="toggleSyair()">🎵 Dengarkan syair gulung</button>
             <button class="btn" id="cpawan" style="display:none">Lomba sampan</button>
+            <button class="btn" id="csumpit" style="display:none" onclick="openSumpitGame()">🎯 Coba menyumpit</button>
             <button class="btn" id="caleale" style="display:none">Cari Ale-ale</button>
             <button class="btn" id="cclose">Tutup</button>
         </div>
@@ -6157,7 +6159,7 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
         let near = null;
         function interact() { if (started && !open && near) { if (musicOn && !syairPlaying && !document.hidden && bgm.paused) playMusic(); if (near.act) near.act(); else talk(near) } }
         function show(e) {
-            $('cpawan').style.display = ['u3', 'l3'].includes(e.id) ? 'inline-block' : 'none'; $('cpawan').onclick = () => openPawanGame(e.id); $('caleale').style.display = ['l1', 'l2', 'l3', 'l4'].includes(e.id) ? 'inline-block' : 'none'; $('caleale').onclick = () => openAlealeGame(); $('cgamelan').style.display = e.id === 'd8' ? 'inline-block' : 'none'; $('csyair').style.display = e.id === 'd2' ? 'inline-block' : 'none'; updSyairBtn(syairPlaying); $('cplay').style.display = e.id === 'd6' ? 'inline-block' : 'none'; open = true; $('ctag').textContent = e.room; $('ctitle').textContent = e.title; $('ctext').textContent = e.text;
+            $('cpawan').style.display = ['u3', 'l3'].includes(e.id) ? 'inline-block' : 'none'; $('cpawan').onclick = () => openPawanGame(e.id); $('caleale').style.display = ['l1', 'l2', 'l3', 'l4'].includes(e.id) ? 'inline-block' : 'none'; $('caleale').onclick = () => openAlealeGame(); $('cgamelan').style.display = e.id === 'd8' ? 'inline-block' : 'none'; $('csumpit').style.display = e.id === 'd7' && window.openSumpitGame ? 'inline-block' : 'none'; $('csyair').style.display = e.id === 'd2' ? 'inline-block' : 'none'; updSyairBtn(syairPlaying); $('cplay').style.display = e.id === 'd6' ? 'inline-block' : 'none'; open = true; $('ctag').textContent = e.room; $('ctitle').textContent = e.title; $('ctext').textContent = e.text;
             const cimg = $('cimg');
             cimg.innerHTML = '';
             if (Array.isArray(e.imgs) && e.imgs.length) {
@@ -6417,6 +6419,7 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
             dTimer = setInterval(() => { i++; $('dtext').textContent = t.slice(0, i); if (i >= t.length) clearInterval(dTimer) }, 22);
             $('dplay').style.display = last && dE && dE.id === 'd6' ? 'inline-block' : 'none';
             $('dgamelan').style.display = dE && dE.id === 'd8' ? 'inline-block' : 'none';
+            $('dsumpit').style.display = last && dE && dE.id === 'd7' && window.openSumpitGame ? 'inline-block' : 'none';
             $('dsyair').style.display = last && dE && dE.id === 'd2' ? 'inline-block' : 'none'; updSyairBtn(syairPlaying);
             $('dpawan').style.display = last && dE && ['u3', 'l3'].includes(dE.id) ? 'inline-block' : 'none'; $('dpawan').onclick = () => openPawanGame(dE.id);
             $('daleale').style.display = last && dE && ['l1', 'l2', 'l3', 'l4'].includes(dE.id) ? 'inline-block' : 'none'; $('daleale').onclick = () => openAlealeGame();
@@ -7328,6 +7331,7 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
     <script src="batik-game.js"></script>
     <script src="gamelan-game.js"></script>
     <script src="pawan-game.js"></script>
+    <script src="sumpit-game.js"></script>
     <script src="heritage-challenge.js"></script>
 </body>
 

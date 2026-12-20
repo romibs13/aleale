@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Menyumpit · Museum Virtual Ketapang</title>
+<style>
+  :root { --gold: #e3b341; --cream: #fff5dc; --deep: #1b120c; --red: #b3261e; --green: #2e8b57; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: var(--deep); color: var(--cream); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+  #cam { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: none; }
+  #cv { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  .hud { position: fixed; left: 0; right: 0; top: 0; display: flex; gap: 8px; align-items: center; padding: max(12px, env(safe-area-inset-top)) 70px 8px max(12px, env(safe-area-inset-left)); pointer-events: none; flex-wrap: wrap; }
+  .chip { background: #1b120cd9; border: 1px solid #e3b34166; border-radius: 999px; padding: 6px 12px; font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .chip.ok { border-color: #5fd38d; color: #c9f5d8; }
+  .chip.bad { border-color: #ff7b6e; color: #ffd2cc; }
+  .chip button { pointer-events: auto; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; padding: 0; }
+  #puffWrap { display: inline-block; width: 54px; height: 8px; border-radius: 4px; background: #ffffff26; vertical-align: middle; margin-left: 6px; overflow: hidden; }
+  #puffWrap { position: relative; width: 70px; }
+  #puffBar { height: 100%; width: 0; background: var(--gold); transition: background .1s; }
+  #puffBar.hot { background: #5fd38d; }
+  #puffMark { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #fff5dc; left: 60%; }
+  #calibBar { height: 10px; border-radius: 5px; background: #ffffff1f; overflow: hidden; margin: 14px auto 0; width: min(320px, 90%); }
+  #calibFill { height: 100%; width: 0; background: var(--gold); }
+  #calibFace { font-size: 56px; text-align: center; margin: 0; line-height: 1.1; }
+  #hint { position: fixed; left: 50%; bottom: max(18px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: #1b120cd9; border: 1px solid #e3b34166; border-radius: 12px; padding: 8px 14px; font-size: 14px; text-align: center; pointer-events: none; max-width: 92vw; }
+  .layer { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; padding: 18px; background: radial-gradient(ellipse at center, #2a1a10ee, #120b07f5); z-index: 5; }
+  .layer.on { display: flex; }
+  .card { width: min(560px, 100%); max-height: 100%; overflow: auto; background: #241710; border: 1px solid #e3b34188; border-radius: 18px; padding: 22px; box-shadow: 0 20px 60px #0009; }
+  .card h1 { margin: 0 0 4px; font-size: 28px; color: var(--gold); letter-spacing: .5px; }
+  .card h2 { margin: 18px 0 6px; font-size: 16px; color: var(--gold); }
+  .card p, .card li { line-height: 1.55; font-size: 15px; margin: 6px 0; color: #f3e6c8; }
+  .card ul { padding-left: 20px; margin: 6px 0; }
+  .sub { color: #d9b36a; font-size: 13px; text-transform: uppercase; letter-spacing: 1.5px; }
+  .note { font-size: 13px !important; color: #c9b48d !important; background: #ffffff0d; border-radius: 10px; padding: 8px 10px; }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+  .btn { flex: 1 1 200px; min-height: 48px; border-radius: 12px; border: 1px solid var(--gold); background: var(--gold); color: #1b120c; font-weight: 700; font-size: 16px; cursor: pointer; padding: 10px 14px; }
+  .btn.alt { background: transparent; color: var(--cream); }
+  .btn:focus-visible { outline: 3px solid var(--cream); outline-offset: 2px; }
+  .big { font-size: 52px; font-weight: 800; color: var(--gold); margin: 6px 0 0; }
+  #calibTxt { font-size: 18px; text-align: center; margin: 8px 0 0; }
+  #lCalib { background: linear-gradient(#120b0733, #120b0766 55%, #120b07e6); align-items: flex-end; }
+  #lCalib .card { background: #241710f0; }
+  #calibTip { text-align: center; }
+  #calibDirs { display: flex; justify-content: center; gap: 8px; margin: 10px 0 0; flex-wrap: wrap; }
+  #calibDirs span { border: 1px solid #e3b34155; border-radius: 999px; padding: 4px 10px; font-size: 14px; color: #c9b48d; }
+  #calibDirs span.ok { border-color: #5fd38d; color: #c9f5d8; background: #5fd38d22; }
+  #calibList { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 4px; }
+  #calibList li { font-size: 14px; color: #a8957a; margin: 0; }
+  #calibList li.now { color: var(--cream); font-weight: 600; }
+  #calibList li.done { color: #9fe0b5; }
+  #err { color: #ffb4a8; }
+</style>
+</head>
+<body>
+<video id="cam" playsinline muted></video>
+<canvas id="cv"></canvas>
+
+<div class="hud" id="hud" hidden>
+  <span class="chip">🎯 Skor <b id="hScore">0</b></span>
+  <span class="chip">🪶 Anak sumpit <b id="hDarts">10</b></span>
+  <span class="chip" id="hWind">Angin –</span>
+  <span class="chip" id="hFace" hidden>📷 <span id="hFaceTxt">Mencari wajah…</span><span id="puffWrap"><span id="puffBar"></span><span id="puffMark"></span></span></span>
+  <span class="chip" id="hSens" hidden><button id="bSens" type="button">Kepekaan: Sedang</button></span>
+  <span class="chip" id="hCal" hidden><button id="bCal" type="button">↺ Kalibrasi</button></span>
+</div>
+<div id="hint" hidden></div>
+
+<!-- Layar pembuka -->
+<div class="layer on" id="lIntro">
+  <div class="card">
+    <div class="sub">Mini game · Budaya Dayak</div>
+    <h1>Menyumpit</h1>
+    <p>Bidik papan sasaran dan tiup anak sumpit setepat mungkin. Papan yang jauh butuh tiupan lebih kuat, dan angin bisa membelokkan anak sumpit.</p>
+    <h2>Cara bermain dengan kamera</h2>
+    <ul>
+      <li><b>Membidik:</b> gerakkan kepala ke kiri, kanan, atas, atau bawah.</li>
+      <li><b>Meniup:</b> gembungkan pipi dengan bibir rapat. Makin lama ditahan, makin kuat tiupan. Kempiskan pipi untuk melepas.</li>
+    </ul>
+    <p class="note">🔒 Gambar kamera hanya diproses di perangkat ini untuk membaca gerak kepala dan pipi. Tidak ada gambar yang direkam atau dikirim ke mana pun.</p>
+    <p class="note" id="err" hidden></p>
+    <div class="btns">
+      <button class="btn" id="bCam" type="button">📷 Main dengan kamera</button>
+      <button class="btn alt" id="bTouch" type="button">👆 Main tanpa kamera</button>
+    </div>
+  </div>
+</div>
+
+<!-- Memuat & kalibrasi -->
+<div class="layer" id="lCalib">
+  <div class="card" aria-live="polite">
+    <p id="calibFace" aria-hidden="true">📷</p>
+    <p id="calibTxt">Memuat pelacak wajah…</p>
+    <div id="calibDirs" hidden><span data-d="L">⬅️ Kiri</span><span data-d="R">➡️ Kanan</span><span data-d="U">⬆️ Atas</span><span data-d="D">⬇️ Bawah</span></div>
+    <div id="calibBar"><div id="calibFill"></div></div>
+    <p class="note" id="calibTip" hidden></p>
+    <ol id="calibList" hidden>
+      <li>1. Wajah santai & diam</li>
+      <li>2. Menengok ke 4 arah</li>
+      <li>3. Gembungkan pipi</li>
+      <li>4. Coba satu tiupan</li>
+    </ol>
+    <div class="btns" id="calibBtns" hidden>
+      <button class="btn alt" id="bCalSkip" type="button" hidden>Lewati tahap ini</button>
+      <button class="btn alt" id="bCalRedo" type="button" hidden>↺ Ulangi kalibrasi</button>
+      <button class="btn" id="bCalGo" type="button" hidden>▶ Mulai main</button>
+    </div>
+  </div>
+</div>
+
+<!-- Hasil -->
+<div class="layer" id="lEnd">
+  <div class="card">
+    <div class="sub">Hasil menyumpit</div>
+    <p class="big" id="eScore">0</p>
+    <p id="eRank"></p>
+    <h2>Tentang sumpit</h2>
+    <!-- Teks budaya: perlu dicek kurator museum sebelum rilis -->
+    <p>Sumpit (sumpitan) adalah senjata tiup tradisional masyarakat Dayak yang dipakai untuk berburu. Batangnya dibuat dari sebatang kayu keras yang dilubangi lurus memanjang, dan panjangnya bisa hampir dua meter.</p>
+    <p>Anak sumpit (<i>damek</i>) berupa bilah tipis dari bambu atau kayu, dengan pangkal dari empulur atau gabus supaya pas menutup lubang dan terdorong oleh tiupan. Nama bagian-bagiannya bisa berbeda di tiap subsuku Dayak.</p>
+    <p class="note">⚠️ Sumpit sungguhan bukan mainan. Jangan pernah mengarahkannya ke orang atau hewan.</p>
+    <div class="btns">
+      <button class="btn" id="bAgain" type="button">↻ Main lagi</button>
+      <button class="btn alt" id="bExit" type="button">Kembali ke museum</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d'), video = $('cam');
+const MP_VER = '0.10.14';
+const MP_URL = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`;
+const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task';
+const DARTS = 10;
+
+let W = 0, H = 0, DPR = 1;
+function resize() {
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth; H = innerHeight;
+  cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+addEventListener('resize', resize); resize();
+
+/* ---------- Suara sederhana (WebAudio, tanpa file) ---------- */
+let AC = null;
+const audio = () => { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)() } catch (_) { } } if (AC && AC.state === 'suspended') AC.resume(); return AC };
+function sfx(kind, k = 1) {
+  const a = audio(); if (!a) return; const t = a.currentTime;
+  if (kind === 'tiup') {   // desis tiupan
+    const n = a.createBuffer(1, a.sampleRate * .25, a.sampleRate), d = n.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    s.buffer = n; f.type = 'bandpass'; f.frequency.value = 1200 + 1600 * k; f.Q.value = .8; g.gain.value = .35;
+    s.connect(f).connect(g).connect(a.destination); s.start(t);
+  } else {                 // "tok" kena papan / "tup" meleset
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = kind === 'kena' ? 'triangle' : 'sine'; o.frequency.setValueAtTime(kind === 'kena' ? 520 + 220 * k : 180, t); o.frequency.exponentialRampToValueAtTime(kind === 'kena' ? 260 : 90, t + .12);
+    g.gain.setValueAtTime(.4, t); g.gain.exponentialRampToValueAtTime(.001, t + .18);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t + .2);
+  }
+}
+
+/* ---------- Status permainan ---------- */
+const S = {
+  mode: 'intro', useCam: false, score: 0, darts: DARTS, hits: 0,
+  aim: { x: 0, y: 0 }, aimT: { x: 0, y: 0 },
+  power: 0, charging: false, chargeT: 0, fullT: 0,
+  target: null, wind: 0, flights: [], stuck: [], pops: [], endAt: 0, respawnAt: 0, t: 0
+};
+const rnd = (a, b) => a + Math.random() * (b - a);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+function newTarget() {
+  const lvl = Math.min(1, S.hits / 6);
+  const d = clamp(rnd(.15, .55) + lvl * .45, .1, 1);                 // 0 = dekat, 1 = jauh
+  S.target = { x0: rnd(.22, .78) * W, y: rnd(.28, .55) * H, d, sway: S.hits >= 3 ? rnd(.04, .1 + lvl * .08) * W : 0, ph: rnd(0, 6.28), spd: rnd(.6, 1.2) };
+  S.wind = S.hits >= 2 ? Math.round(rnd(-3, 3)) : 0;
+  $('hWind').textContent = S.wind === 0 ? 'Angin tenang' : 'Angin ' + (S.wind < 0 ? '← ' : '→ ') + Math.abs(S.wind);
+}
+const tPos = tg => ({ x: tg.x0 + Math.sin(S.t * tg.spd + tg.ph) * tg.sway, y: tg.y, r: Math.min(W, H) * (.16 - tg.d * .1) });
+
+function reset() {
+  Object.assign(S, { score: 0, darts: DARTS, hits: 0, power: 0, charging: false, flights: [], stuck: [], pops: [], endAt: 0, respawnAt: 0 });
+  S.aim.x = S.aimT.x = W / 2; S.aim.y = S.aimT.y = H * .45;
+  newTarget(); hud();
+}
+function hud() { $('hScore').textContent = S.score; $('hDarts').textContent = S.darts; }
+function hint(t) { const h = $('hint'); h.hidden = !t; if (t) h.textContent = t; }
+function show(id) { ['lIntro', 'lCalib', 'lEnd'].forEach(l => $(l).classList.toggle('on', l === id)); }
+
+/* ---------- Menembak ---------- */
+function startCharge() { if (S.mode !== 'play' || S.darts <= 0 || S.charging) return; S.charging = true; S.chargeT = 0; S.power = 0; S.fullT = 0 }
+function release(cancel) {
+  if (!S.charging) return; S.charging = false;
+  if (cancel || S.power < .08) { S.power = 0; return }                     // tiupan terlalu pendek: dianggap tidak sengaja
+  const tg = S.target, d = tg.d, need = .3 + d * .6;              // papan jauh butuh tiupan lebih kuat
+  const short = Math.max(0, need - S.power);
+  S.flights.push({
+    x0: W / 2, y0: H + 10, x1: S.aim.x, y1: S.aim.y, t: 0, dur: .22 + d * .35, d,
+    drop: short * H * .9, windPx: S.wind * W * .012 * (.4 + d), short
+  });
+  S.darts--; hud(); sfx('tiup', S.power); S.power = 0;
+}
+
+function land(f) {
+  const tg = S.target, p = tPos(tg), x = f.x1 + f.windPx, y = f.y1 + f.drop;
+  const dist = Math.hypot(x - p.x, y - p.y) / p.r;
+  let pts = 0;
+  if (tg && S.respawnAt === 0) pts = dist < .2 ? 10 : dist < .45 ? 7 : dist < .72 ? 4 : dist <= 1 ? 2 : 0;
+  if (pts) {
+    S.score += pts; S.hits++; sfx('kena', pts / 10);
+    S.stuck.push({ ox: (x - p.x) / p.r, oy: (y - p.y) / p.r, life: 1 });
+    S.pops.push({ x, y: y - 10, txt: pts === 10 ? '+10 Tepat!' : '+' + pts, life: 1, c: pts === 10 ? '#ffe27a' : '#fff5dc' });
+    S.respawnAt = S.t + .8;
+  } else {
+    sfx('meleset');
+    S.pops.push({ x, y, txt: f.short > .12 ? 'Kurang kuat!' : 'Meleset', life: 1, c: '#ffb4a8' });
+  }
+  hud();
+  if (S.darts <= 0) S.endAt = S.t + 1.1;
+}
+
+/* ---------- Kontrol cadangan: mouse / sentuh / keyboard ---------- */
+cv.addEventListener('pointermove', e => { if (!S.useCam || !face.seen) { S.aimT.x = e.clientX; S.aimT.y = e.clientY } });
+cv.addEventListener('pointerdown', e => { audio(); if (S.useCam) return; S.aimT.x = e.clientX; S.aimT.y = e.clientY; startCharge(); try { cv.setPointerCapture(e.pointerId) } catch (_) { } });
+cv.addEventListener('pointerup', () => { if (!S.useCam) release() });
+cv.addEventListener('pointercancel', () => { if (!S.useCam) release(true) });
+addEventListener('keydown', e => { if (e.code === 'Space' && !e.repeat && !S.useCam) { e.preventDefault(); startCharge() } if (e.key === 'Escape') exit() });
+addEventListener('keyup', e => { if (e.code === 'Space' && !S.useCam) release() });
+
+/* ---------- Pelacak wajah (MediaPipe Face Landmarker) ---------- */
+/* Deteksi tiup pipi:
+   - sinyal = cheekPuff saja (mouthPucker/bibir mengerucut TIDAK dihitung: ikut naik saat bicara),
+   - wajib mulut tertutup (jawOpen rendah), karena pipi hanya bisa digembungkan dengan bibir rapat,
+   - ambang pribadi dari kalibrasi: nilai pipi santai (termasuk saat menengok) vs. saat digembungkan,
+   - harus melewati ambang ±0,2 detik berturut-turut sebelum mulai menembak,
+   - setelah menembak, pipi harus kempis dulu sebelum tembakan berikutnya. */
+const face = { lm: null, seen: false, lastSeen: 0, yaw0: 0, pitch0: 0, yaw: 0, pitch: 0, cheek: 0, jaw: 0, busy: false, lastTs: -1,
+  lo: .12, hi: .45, jawMax: .3, puff: 0, onT: 0, offT: 0, armed: true, frac: .6, weak: false, gx: 1.3, gy: 1.7 };
+const SENS = [['Rendah', .72], ['Sedang', .6], ['Tinggi', .45]];   // posisi ambang antara pipi santai (0) dan kembung (1)
+let sensIdx = 1;
+function setMark() { $('puffMark').style.left = Math.round(face.frac * 100 / 1.2) + '%' }
+$('bSens').onclick = () => { sensIdx = (sensIdx + 1) % 3; face.frac = SENS[sensIdx][1]; $('bSens').textContent = 'Kepekaan: ' + SENS[sensIdx][0]; setMark() };
+$('bCal').onclick = () => { if (!calibrating) calibrate() };
+
+async function loadLandmarker() {
+  const vision = await import(`${MP_URL}/vision_bundle.mjs`);
+  const files = await vision.FilesetResolver.forVisionTasks(`${MP_URL}/wasm`);
+  const opts = d => ({ baseOptions: { modelAssetPath: MODEL_URL, delegate: d }, runningMode: 'VIDEO', numFaces: 1, outputFaceBlendshapes: true });
+  try { return await vision.FaceLandmarker.createFromOptions(files, opts('GPU')) }
+  catch (_) { return await vision.FaceLandmarker.createFromOptions(files, opts('CPU')) }
+}
+
+// Arah kepala dari posisi ujung hidung relatif terhadap garis mata (tanpa perlu hitungan 3D)
+function readFace(res) {
+  const L = res.faceLandmarks && res.faceLandmarks[0];
+  if (!L) return false;
+  const n = L[1], a = L[33], b = L[263], ex = (a.x + b.x) / 2, ey = (a.y + b.y) / 2, ed = Math.hypot(a.x - b.x, a.y - b.y) || 1e-3;
+  face.yaw = (n.x - ex) / ed; face.pitch = (n.y - ey) / ed;
+  const cats = res.faceBlendshapes && res.faceBlendshapes[0] ? res.faceBlendshapes[0].categories : [];
+  let cheek = 0, jaw = 0;
+  for (const c of cats) { if (c.categoryName === 'cheekPuff') cheek = c.score; else if (c.categoryName === 'jawOpen') jaw = c.score }
+  face.cheek = cheek; face.jaw = jaw;
+  return true;
+}
+
+function detect(now) {
+  if (!face.lm || video.readyState < 2 || face.busy) return;
+  const ts = Math.round(now); if (ts <= face.lastTs) return; face.lastTs = ts;
+  face.busy = true;
+  try {
+    const res = face.lm.detectForVideo(video, ts);
+    if (readFace(res)) { face.seen = true; face.lastSeen = now } else if (now - face.lastSeen > 400) face.seen = false;
+  } catch (e) { console.warn('deteksi wajah', e) }
+  face.busy = false;
+}
+
+let calibrating = false;
+const pct = (a, q) => { if (!a.length) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.min(s.length - 1, Math.floor(q * (s.length - 1)))] };
+const sd = a => { if (a.length < 2) return 0; const m = a.reduce((s, v) => s + v, 0) / a.length; return Math.sqrt(a.reduce((s, v) => s + (v - m) * (v - m), 0) / a.length) };
+
+/* Kalibrasi berbasis SYARAT, bukan waktu: tiap tahap baru selesai bila syaratnya benar-benar terpenuhi.
+   Progres hanya bertambah saat syarat terpenuhi dan berkurang saat tidak. Setelah semua tahap, pemain
+   sendiri yang menekan "Mulai main". */
+const C = {
+  face: v => $('calibFace').textContent = v,
+  txt: v => $('calibTxt').textContent = v,
+  bar: v => $('calibFill').style.width = Math.round(clamp(v, 0, 1) * 100) + '%',
+  tip: v => { const t = $('calibTip'); t.hidden = !v; if (v) t.textContent = v },
+  step: n => [...$('calibList').children].forEach((li, i) => { li.className = i < n ? 'done' : i === n ? 'now' : ''; li.firstChild.textContent = li.textContent.replace(/^(✓ )?/, i < n ? '✓ ' : '') }),
+  btn: (ids) => { ['bCalSkip', 'bCalRedo', 'bCalGo'].forEach(id => $(id).hidden = !ids.includes(id)); $('calibBtns').hidden = !ids.length }
+};
+let calAbort = null;   // diisi saat pemain menekan tombol di layar kalibrasi
+$('bCalSkip').onclick = () => calAbort = 'skip';
+$('bCalRedo').onclick = () => calAbort = 'redo';
+$('bCalGo').onclick = () => calAbort = 'go';
+
+let calLast = 0;
+async function calFrame() {   // satu frame kamera; kembalikan {ok, dt}
+  await new Promise(r => requestAnimationFrame(r));
+  const now = performance.now(), dt = calLast ? Math.min(.1, (now - calLast) / 1000) : 0; calLast = now;
+  detect(now);
+  return { ok: face.seen && now - face.lastSeen < 120, dt };
+}
+const NO_FACE = 'Wajah belum terlihat. Posisikan wajah di tengah kamera, cukup terang, jarak ± 40–60 cm.';
+
+async function calibrate() {
+  if (!face.lm || calibrating) return;
+  calibrating = true; release(true); calAbort = null; calLast = 0;
+  const prevMode = S.mode; S.mode = 'calib'; show('lCalib');
+  $('calibList').hidden = false; $('calibDirs').hidden = true;
+  let result;
+  do { result = await runCalibration() } while (result === 'redo');
+  $('calibList').hidden = true; $('calibDirs').hidden = true; C.btn([]); C.tip('');
+  face.puff = 0; face.onT = face.offT = 0; face.armed = false; setMark();
+  calibrating = false; show(null); S.mode = prevMode === 'calib' ? 'play' : prevMode;
+  if (face.weak && S.mode === 'play') hint('Gembungan pipi kurang terbaca. Coba wajah lebih terang/dekat, lalu tekan ↺ Kalibrasi.');
+  else if (S.mode === 'play') hint('Gerakkan kepala untuk membidik · gembungkan pipi untuk meniup');
+}
+
+async function prepare(emoji, msg) {   // jeda baca instruksi sebelum tahap dimulai
+  C.face(emoji); C.bar(0); C.tip('');
+  for (let k = 3; k > 0; k--) { C.txt(msg + '  (mulai dalam ' + k + ')'); const t0 = performance.now(); while (performance.now() - t0 < 800) { await calFrame(); if (calAbort) return } }
+}
+
+async function runCalibration() {
+  calAbort = null; C.btn(['bCalRedo']);
+
+  /* 1) Wajah santai & diam: 1,5 dtk berturut-turut dengan kepala stabil dan mulut tertutup */
+  C.step(0); await prepare('🙂', 'Lihat lurus ke layar dengan wajah santai, mulut tertutup.'); if (calAbort) return calAbort;
+  const win = [], rest = [], jawR = [], cY = [], cP = []; let prog = 0, waited = 0;
+  while (prog < 1) {
+    const { ok, dt } = await calFrame(); if (calAbort) return calAbort; waited += dt;
+    if (!ok) { C.txt(NO_FACE); prog = Math.max(0, prog - dt); C.bar(prog); continue }
+    win.push([face.yaw, face.pitch]); if (win.length > 12) win.shift();
+    const still = win.length >= 6 && sd(win.map(w => w[0])) < .012 && sd(win.map(w => w[1])) < .012, relaxed = face.jaw < .25;
+    if (still && relaxed) { prog += dt / 1.5; cY.push(face.yaw); cP.push(face.pitch); rest.push(face.cheek); jawR.push(face.jaw); C.txt('Bagus, tahan diam…') }
+    else { prog = Math.max(0, prog - dt * 2); C.txt(relaxed ? 'Kepala masih bergerak. Diam sebentar sambil lihat lurus ke layar.' : 'Tutup mulut dan rilekskan wajah.') }
+    if (waited > 12) C.tip('Tips: sandarkan siku di meja atau pegang HP dengan dua tangan agar kepala & kamera stabil.');
+    C.bar(prog);
+  }
+  face.yaw0 = pct(cY.slice(-30), .5); face.pitch0 = pct(cP.slice(-30), .5);
+
+  /* 2) Menengok ke 4 arah dengan wajah santai: harus mencapai tiap arah, lalu kembali ke tengah */
+  C.step(1); await prepare('↔️', 'Wajah tetap santai. Tengok pelan ke kiri, kanan, atas, lalu bawah.'); if (calAbort) return calAbort;
+  $('calibDirs').hidden = false; $('calibDirs').querySelectorAll('span').forEach(s => s.className = '');
+  const TH = { L: .1, R: .1, U: .06, D: .06 }, reach = { L: 0, R: 0, U: 0, D: 0 }, got = new Set(); waited = 0;
+  while (true) {
+    const { ok, dt } = await calFrame(); if (calAbort) return calAbort; waited += dt;
+    if (!ok) { C.txt(NO_FACE); continue }
+    const dx = -(face.yaw - face.yaw0), dy = face.pitch - face.pitch0;   // dx > 0 = arah kanan di layar (cermin)
+    reach.R = Math.max(reach.R, dx); reach.L = Math.max(reach.L, -dx); reach.D = Math.max(reach.D, dy); reach.U = Math.max(reach.U, -dy);
+    if (face.jaw < .3) { rest.push(face.cheek); jawR.push(face.jaw) }
+    for (const k in TH) if (reach[k] >= TH[k] && !got.has(k)) { got.add(k); $('calibDirs').querySelector('[data-d="' + k + '"]').className = 'ok' }
+    const back = Math.abs(dx) < .04 && Math.abs(dy) < .04;
+    C.bar(got.size / 4 * .9 + (got.size === 4 && back ? .1 : 0));
+    if (got.size === 4 && back) break;
+    C.txt(got.size < 4 ? 'Tengok ke arah yang belum hijau: ' + ['L', 'R', 'U', 'D'].filter(k => !got.has(k)).map(k => ({ L: 'kiri', R: 'kanan', U: 'atas', D: 'bawah' })[k]).join(', ') + '.' : 'Bagus! Sekarang kembali lihat lurus ke layar.');
+    if (waited > 15) C.tip('Tips: putar kepala, bukan hanya mata. Tidak perlu jauh, cukup sampai layar masih terlihat.');
+  }
+  $('calibDirs').hidden = true;
+  // Penguat bidikan: ±80% jangkauan nyaman pemain = tepi layar
+  const rx = clamp(Math.min(reach.L, reach.R), .08, .5), ry = clamp(Math.min(reach.U, reach.D), .05, .4);
+  face.gx = clamp(.42 / (rx * .8), .8, 5); face.gy = clamp(.36 / (ry * .8), .8, 6);
+  const lo = Math.max(pct(rest, .97), .02), jawRest = pct(jawR, .9);
+
+  /* 3) Gembungkan pipi: pipi harus jelas naik di atas nilai santai, bibir rapat, total 1,5 dtk */
+  C.step(2); await prepare('😗', 'Sekarang GEMBUNGKAN PIPI dengan bibir rapat, lalu tahan.'); if (calAbort) return calAbort;
+  const puffS = [], jawP = []; prog = 0; waited = 0; let best = 0;
+  const need = Math.max(.08, lo * .35);
+  while (prog < 1) {
+    const { ok, dt } = await calFrame(); if (calAbort === 'skip') break; if (calAbort) return calAbort; waited += dt;
+    if (!ok) { C.txt(NO_FACE); continue }
+    best = Math.max(best, face.cheek - lo);
+    const shut = face.jaw < Math.max(.25, jawRest + .1), up = face.cheek - lo >= need;
+    if (up && shut) { prog += dt / 1.5; puffS.push(face.cheek); jawP.push(face.jaw); C.txt('Pipi terbaca! Tahan terus…') }
+    else C.txt(!shut ? 'Rapatkan bibir saat menggembungkan pipi.' : 'Gembungkan pipi lebih besar, seperti meniup balon.');
+    C.bar(prog);
+    if (waited > 10) C.tip('Tips: hadapkan wajah ke cahaya dan dekatkan sedikit ke kamera. Pipi yang terkena cahaya lebih mudah terbaca.');
+    if (waited > 20) C.btn(['bCalSkip', 'bCalRedo']);
+  }
+  calAbort = null; C.btn(['bCalRedo']);
+  face.weak = puffS.length < 10;
+  if (!face.weak) { face.lo = lo; face.hi = Math.max(lo + need, pct(puffS, .6)) }
+  else { face.lo = lo; face.hi = Math.min(1, lo + Math.max(.1, best * .9, need)) }   // dilewati: ambang dari tiupan terbaik
+  face.jawMax = clamp(Math.max(pct(jawP, .9) + .1, jawRest + .1), .18, .45);
+
+  /* 4) Uji coba: kempiskan, lalu satu tiupan harus terbaca dengan ambang baru */
+  C.step(3); await prepare('🎯', 'Uji coba: kempiskan pipi, lalu tiup (gembungkan) sekali dan lepaskan.'); if (calAbort) return calAbort;
+  let phase = 'kempis', onT = 0, offT = 0, lvl = 0, tries = 0; waited = 0; face.armed = false;
+  while (phase !== 'ok') {
+    const { ok, dt } = await calFrame(); if (calAbort === 'skip') break; if (calAbort) return calAbort; waited += dt;
+    if (!ok) { C.txt(NO_FACE); continue }
+    const l = clamp((face.cheek - face.lo) / Math.max(.05, face.hi - face.lo), 0, 1.2); lvl += (l - lvl) * (1 - Math.pow(.02, dt));
+    const shut = face.jaw <= face.jawMax, on = shut && lvl >= face.frac, off = !shut || lvl < face.frac * .5;
+    onT = on ? onT + dt : 0; offT = off ? offT + dt : 0;
+    if (phase === 'kempis') { C.txt('Kempiskan pipi dulu…'); C.bar(0); if (offT > .4) phase = 'tiup' }
+    else if (phase === 'tiup') { C.txt('Sekarang tiup: gembungkan pipi…'); C.bar(Math.min(1, lvl / face.frac) * .6); if (onT > .25) phase = 'lepas' }
+    else if (phase === 'lepas') { C.txt('Tiupan terbaca! Sekarang kempiskan untuk melepas…'); C.bar(.8); if (offT > .15) phase = 'ok' }
+    if (waited > 12 && tries === 0) { tries = 1; C.tip('Tiupan belum terbaca. Gembungkan lebih besar, atau ubah Kepekaan ke "Tinggi" setelah kalibrasi.'); C.btn(['bCalSkip', 'bCalRedo']) }
+  }
+  calAbort = null;
+  C.step(4); C.face('✅'); C.bar(1); C.tip('');
+  C.txt(face.weak ? 'Kalibrasi selesai, tetapi pipi kurang terbaca. Anda tetap bisa main atau ulangi di tempat yang lebih terang.' : 'Kalibrasi selesai! Gerakan kepala dan tiupan pipi Anda sudah dikenali.');
+  C.btn(['bCalRedo', 'bCalGo']);
+  while (!calAbort) await calFrame();
+  return calAbort === 'redo' ? 'redo' : 'go';
+}
+
+async function startCamera() {
+  const err = $('err'); err.hidden = true;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { err.hidden = false; err.textContent = 'Browser ini tidak mendukung kamera. Silakan main tanpa kamera.'; return }
+  audio(); show('lCalib'); $('calibTxt').textContent = 'Meminta izin kamera…';
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+    video.srcObject = stream; await video.play(); video.style.display = 'block';
+  } catch (e) {
+    show('lIntro'); err.hidden = false;
+    err.textContent = e && e.name === 'NotAllowedError' ? 'Izin kamera ditolak. Izinkan kamera di pengaturan browser, atau main tanpa kamera.' : 'Kamera tidak dapat dibuka. Silakan main tanpa kamera.';
+    return;
+  }
+  $('calibTxt').textContent = 'Memuat pelacak wajah… (± 4 MB, hanya sekali)';
+  try { face.lm = await loadLandmarker() } catch (e) {
+    console.warn(e); stopCamera(); show('lIntro'); err.hidden = false; err.textContent = 'Pelacak wajah gagal dimuat (periksa internet). Silakan main tanpa kamera.'; return;
+  }
+  S.useCam = true;
+  ['hFace', 'hSens', 'hCal'].forEach(id => $(id).hidden = false);
+  begin(); await calibrate();
+}
+function stopCamera() { const s = video.srcObject; if (s) s.getTracks().forEach(t => t.stop()); video.srcObject = null; video.style.display = 'none' }
+
+function begin() { reset(); S.mode = 'play'; show(null); $('hud').hidden = false; hint(S.useCam ? '' : 'Arahkan jari/mouse untuk membidik · tahan untuk meniup, lepas untuk melepas') }
+function exit() { stopCamera(); parent !== window ? parent.postMessage({ type: 'sumpit:close' }, location.origin) : location.reload() }
+
+$('bCam').onclick = startCamera;
+$('bTouch').onclick = () => { audio(); S.useCam = false; begin() };
+$('bAgain').onclick = () => begin();
+$('bExit').onclick = exit;
+
+/* ---------- Gambar ---------- */
+function drawBackground() {
+  if (S.useCam) { const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .3, W / 2, H / 2, Math.max(W, H) * .75); g.addColorStop(0, '#0000'); g.addColorStop(1, '#000a'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); return }
+  const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#3b3466'); g.addColorStop(.45, '#c27a86'); g.addColorStop(.62, '#f0a460'); g.addColorStop(1, '#2c3a1c'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  [[.62, '#3d4d2a', 40], [.7, '#2b3a1e', 60], [.8, '#1d2913', 80]].forEach(([y, c, a], k) => {
+    ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(0, H);
+    for (let x = 0; x <= W + 20; x += 20) ctx.lineTo(x, H * y + Math.sin(x * .01 + k * 2) * a * .4 + Math.sin(x * .031 + k) * a * .25);
+    ctx.lineTo(W, H); ctx.fill();
+  });
+}
+
+function drawTarget() {
+  const tg = S.target; if (!tg) return; const p = tPos(tg), r = p.r;
+  const fade = S.respawnAt ? clamp((S.respawnAt - S.t) / .8, 0, 1) : 1;
+  ctx.save(); ctx.globalAlpha = fade;
+  ctx.fillStyle = '#3a2414'; ctx.fillRect(p.x - r * .08, p.y + r * .7, r * .16, r * 2.4);          // tiang
+  ctx.fillStyle = '#0005'; ctx.beginPath(); ctx.ellipse(p.x, p.y + r * 3.1, r * .9, r * .18, 0, 0, 6.28); ctx.fill();
+  const rings = [[1, '#7a1f14'], [.72, '#f1e3c8'], [.45, '#17110d'], [.2, '#e3b341']];
+  rings.forEach(([k, c]) => { ctx.fillStyle = c; ctx.beginPath(); ctx.arc(p.x, p.y, r * k, 0, 6.28); ctx.fill() });
+  ctx.fillStyle = '#b3261e';                                                                           // motif belah ketupat di cincin krem
+  for (let i = 0; i < 12; i++) { const a = i / 12 * 6.28, cx = p.x + Math.cos(a) * r * .585, cy = p.y + Math.sin(a) * r * .585, s = r * .07; ctx.beginPath(); ctx.moveTo(cx, cy - s); ctx.lineTo(cx + s, cy); ctx.lineTo(cx, cy + s); ctx.lineTo(cx - s, cy); ctx.fill() }
+  ctx.strokeStyle = '#2a1a10'; ctx.lineWidth = Math.max(1.5, r * .04); ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 6.28); ctx.stroke();
+  S.stuck.forEach(s => { const x = p.x + s.ox * r, y = p.y + s.oy * r; drawDart(x, y, -1.2, r * .9, 1) });
+  ctx.restore();
+  ctx.fillStyle = '#fff5dccc'; ctx.font = '600 13px system-ui'; ctx.textAlign = 'center';
+  ctx.fillText('± ' + Math.round(5 + tg.d * 20) + ' m', p.x, p.y + r * 3.45);
+}
+
+function drawDart(x, y, ang, len, a) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang); ctx.globalAlpha *= a;
+  ctx.strokeStyle = '#d8c39a'; ctx.lineWidth = Math.max(1.2, len * .035); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-len * .55, 0); ctx.stroke();
+  ctx.fillStyle = '#f4efe2'; ctx.beginPath(); ctx.moveTo(-len * .5, 0); ctx.lineTo(-len * .7, -len * .09); ctx.lineTo(-len * .7, len * .09); ctx.fill();   // pangkal empulur
+  ctx.fillStyle = '#b3261e'; ctx.fillRect(-len * .74, -len * .05, len * .05, len * .1);
+  ctx.restore();
+}
+
+function drawFlights(dt) {
+  for (let i = S.flights.length - 1; i >= 0; i--) {
+    const f = S.flights[i]; f.t += dt / f.dur; const p = Math.min(1, f.t), e = 1 - Math.pow(1 - p, 2);
+    const x = f.x0 + (f.x1 + f.windPx * p - f.x0) * e, y = f.y0 + (f.y1 + f.drop * p * p - f.y0) * e - Math.sin(Math.PI * p) * H * .04;
+    const len = (1 - p) * 90 + p * Math.min(W, H) * (.16 - f.d * .1) * .9;
+    drawDart(x, y, Math.atan2(f.y1 - f.y0, f.x1 - f.x0), len, 1);
+    if (p >= 1) { S.flights.splice(i, 1); land(f) }
+  }
+}
+
+function drawBlowpipe() {
+  const ax = S.aim.x, ay = S.aim.y, bx = W / 2, by = H + 30;
+  const dx = ax - bx, dy = ay - by, L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L, nx = -uy, ny = ux;
+  const shake = S.charging ? Math.sin(S.t * 40) * S.power * 2 : 0;
+  const tipK = .32, tx = bx + dx * tipK + nx * shake, ty = by + dy * tipK + ny * shake, w0 = Math.min(W, H) * .045, w1 = w0 * .45;
+  ctx.fillStyle = '#4a2c18'; ctx.beginPath();
+  ctx.moveTo(bx + nx * w0, by + ny * w0); ctx.lineTo(tx + nx * w1, ty + ny * w1); ctx.lineTo(tx - nx * w1, ty - ny * w1); ctx.lineTo(bx - nx * w0, by - ny * w0); ctx.fill();
+  ctx.strokeStyle = '#e3b341'; [.25, .5, .75].forEach(k => {                                   // ikatan rotan/ukiran
+    const cx = bx + (tx - bx) * k, cy = by + (ty - by) * k, w = w0 + (w1 - w0) * k; ctx.lineWidth = Math.max(1.5, w * .25);
+    ctx.beginPath(); ctx.moveTo(cx + nx * w, cy + ny * w); ctx.lineTo(cx - nx * w, cy - ny * w); ctx.stroke();
+  });
+  ctx.fillStyle = '#1b120c'; ctx.beginPath(); ctx.arc(tx, ty, w1 * .7, 0, 6.28); ctx.fill();
+}
+
+function drawAim() {
+  const x = S.aim.x, y = S.aim.y, r = 22;
+  ctx.lineWidth = 2; ctx.strokeStyle = '#fff5dc'; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.28); ctx.stroke();
+  [[0, -1], [0, 1], [-1, 0], [1, 0]].forEach(([a, b]) => { ctx.beginPath(); ctx.moveTo(x + a * r * .5, y + b * r * .5); ctx.lineTo(x + a * r * 1.35, y + b * r * 1.35); ctx.stroke() });
+  ctx.fillStyle = '#fff5dc'; ctx.beginPath(); ctx.arc(x, y, 2.5, 0, 6.28); ctx.fill();
+  if (S.charging || S.power > 0) {
+    const need = S.target ? .3 + S.target.d * .6 : .5;
+    ctx.lineWidth = 6; ctx.strokeStyle = '#0006'; ctx.beginPath(); ctx.arc(x, y, r + 9, -1.57, 4.71); ctx.stroke();
+    ctx.strokeStyle = S.power >= need ? '#5fd38d' : '#e3b341'; ctx.beginPath(); ctx.arc(x, y, r + 9, -1.57, -1.57 + 6.283 * S.power); ctx.stroke();
+    const na = -1.57 + 6.283 * need; ctx.strokeStyle = '#fff5dc'; ctx.lineWidth = 2;               // tanda tiupan minimum untuk papan ini
+    ctx.beginPath(); ctx.moveTo(x + Math.cos(na) * (r + 4), y + Math.sin(na) * (r + 4)); ctx.lineTo(x + Math.cos(na) * (r + 14), y + Math.sin(na) * (r + 14)); ctx.stroke();
+  }
+}
+
+function drawPops(dt) {
+  ctx.textAlign = 'center';
+  for (let i = S.pops.length - 1; i >= 0; i--) {
+    const p = S.pops[i]; p.life -= dt * .9; p.y -= dt * 40; if (p.life <= 0) { S.pops.splice(i, 1); continue }
+    ctx.globalAlpha = clamp(p.life * 1.5, 0, 1); ctx.font = '800 22px system-ui'; ctx.lineWidth = 4; ctx.strokeStyle = '#000a';
+    ctx.strokeText(p.txt, p.x, p.y); ctx.fillStyle = p.c; ctx.fillText(p.txt, p.x, p.y); ctx.globalAlpha = 1;
+  }
+}
+
+/* ---------- Putaran utama ---------- */
+let last = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(.05, (now - last) / 1000); last = now; S.t += dt;
+
+  if (S.useCam && S.mode === 'play' && !calibrating) {
+    detect(now);
+    const fOK = face.seen;
+    $('hFace').className = 'chip ' + (fOK ? 'ok' : 'bad'); $('hFaceTxt').textContent = fOK ? 'Wajah terbaca' : 'Wajah tidak terlihat';
+    if (fOK) {
+      S.aimT.x = W / 2 - (face.yaw - face.yaw0) * face.gx * W;   // tampilan kamera dicerminkan
+      S.aimT.y = H * .45 + (face.pitch - face.pitch0) * face.gy * H;
+      const lvl = clamp((face.cheek - face.lo) / Math.max(.05, face.hi - face.lo), 0, 1.2);
+      face.puff += (lvl - face.puff) * (1 - Math.pow(.02, dt));                 // penghalusan ±0,1 dtk
+      const mouthShut = face.jaw <= face.jawMax, on = mouthShut && face.puff >= face.frac, off = !mouthShut || face.puff < face.frac * .5;
+      face.onT = on ? face.onT + dt : 0; face.offT = off ? face.offT + dt : 0;
+      if (off && face.offT > .15) face.armed = true;                            // pipi sudah kempis: boleh menembak lagi
+      if (!S.charging && face.armed && face.onT > .2) { startCharge(); face.armed = false }
+      else if (S.charging && face.offT > .1) release();
+      const bar = $('puffBar'); bar.style.width = Math.round(face.puff / 1.2 * 100) + '%'; bar.classList.toggle('hot', on);
+    } else if (S.charging) release(true);                                       // wajah hilang: batal, tidak menembak
+  }
+
+  S.aimT.x = clamp(S.aimT.x, W * .06, W * .94); S.aimT.y = clamp(S.aimT.y, H * .1, H * .86);
+  const k = 1 - Math.pow(.0008, dt);                                  // penghalusan bidikan
+  S.aim.x += (S.aimT.x - S.aim.x) * k; S.aim.y += (S.aimT.y - S.aim.y) * k;
+
+  if (S.charging) {
+    S.chargeT += dt; S.power = Math.min(1, S.power + dt / 1.1);
+    if (S.power >= 1) { S.fullT += dt; if (S.fullT > 1.4) release() }   // ditahan terlalu lama: lepas otomatis
+  }
+  if (S.respawnAt && S.t >= S.respawnAt) { S.respawnAt = 0; S.stuck = []; newTarget() }
+  S.stuck.forEach(s => s.life -= dt);
+  if (S.endAt && S.t >= S.endAt && !S.flights.length) {
+    S.endAt = 0; S.mode = 'end'; S.charging = false;
+    $('eScore').textContent = S.score;
+    $('eRank').textContent = S.score >= 60 ? '🏆 Pemburu ulung! Bidikan dan tiupanmu sangat terlatih.' : S.score >= 35 ? '🎯 Penyumpit terampil. Sedikit lagi jadi pemburu ulung!' : '🌱 Terus berlatih: atur kekuatan tiupan sesuai jarak papan.';
+    show('lEnd'); hint('');
+  }
+
+  ctx.clearRect(0, 0, W, H);
+  drawBackground();
+  if (S.mode === 'play' || S.mode === 'end' || S.mode === 'calib') { drawTarget(); drawFlights(dt); drawBlowpipe(); if (S.mode === 'play') drawAim(); drawPops(dt) }
+}
+requestAnimationFrame(loop);
+
+document.addEventListener('visibilitychange', () => { if (document.hidden) S.charging = false });
+window.__sumpit = S; window.__face = face;   // untuk pengujian
+</script>
+</body>
+</html>

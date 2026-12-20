@@ -50,6 +50,7 @@
       this.floorLabel = options.floorLabel || 'Lantai 1';
       this.promptLabel = options.promptLabel || '[E] Mulai Tantangan';
 
+
       /* Root group ditempatkan pada koordinat lantai (x, y, z) */
       this.group = new THREE.Group();
       this.group.name = 'flying-book-heritage-challenge';
