@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10201d">
+<title>Terbang Palung · Bekesah Sejarah</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{--krem:#fff4da;--emas:#ffc95c;--tua:#10201d}
+*{box-sizing:border-box;margin:0;font-synthesis:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--tua);color:var(--krem);font:600 16px/1.5 Nunito,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+h1,h2,b.a,button{font-family:"Lilita One",Nunito,sans-serif;font-weight:400}
+button{border:0;cursor:pointer;color:inherit;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .6s;text-shadow:0 1px 3px #000a,0 0 14px #0008}
+.main #hud{opacity:1}
+#kompas{object-fit:fill;position:absolute;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);width:min(440px,56vw);height:58px}
+#hitung{position:absolute;left:max(22px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));display:flex;gap:18px;align-items:center;font:400 25px/1 "Lilita One",sans-serif}
+#hitung span{display:flex;gap:8px;align-items:center}#hitung small{font:800 14px Nunito,sans-serif;opacity:.75}
+#hitung svg{width:27px;height:27px;filter:drop-shadow(0 1px 3px #000a)}
+.lompat{animation:lompat .45s cubic-bezier(.3,1.7,.5,1)}@keyframes lompat{0%{transform:scale(1.5);color:var(--emas)}}
+#tujuan{position:absolute;left:50%;top:84px;transform:translateX(-50%);font-size:18px;white-space:nowrap;transition:opacity .4s}
+#besar{position:absolute;left:0;right:0;top:27%;text-align:center;font:400 clamp(28px,5.4vw,54px)/1.05 "Lilita One",sans-serif;color:var(--krem);opacity:0}
+#besar small{display:block;font:800 17px/1.5 Nunito,sans-serif;color:var(--emas)}
+#besar.ada{animation:besar 1.7s both}@keyframes besar{0%{opacity:0;transform:scale(.8)}12%{opacity:1;transform:scale(1.04)}22%,72%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px)}}
+#bawah{position:absolute;left:50%;bottom:max(30px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:18px;text-align:center;transition:opacity .4s;max-width:88vw}
+kbd{display:inline-block;font:800 14px Nunito,sans-serif;background:#fff4dae6;color:#2a1a10;border-radius:6px;padding:2px 9px;margin:0 2px;text-shadow:none}
+#cincinT{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px;opacity:0}
+.ikon{position:fixed;z-index:5;width:46px;height:46px;border-radius:50%;background:#0f211ecc;display:grid;place-items:center;top:max(12px,env(safe-area-inset-top))}.ikon svg{width:22px;height:22px}
+.ikon:hover{background:#23453e}#bTutup{right:max(14px,env(safe-area-inset-right))}#bJeda{right:calc(max(14px,env(safe-area-inset-right)) + 56px)}
+.layar{position:fixed;inset:0;z-index:4;display:flex;transition:opacity .5s}
+#muat{background:radial-gradient(circle at 50% 42%,#2b4d44,#0d1c1a 75%);align-items:center;justify-content:center;flex-direction:column;gap:14px;z-index:9}
+#muat i{display:block;width:190px;height:6px;border-radius:9px;background:#0007;overflow:hidden}#muat i b{display:block;height:100%;width:0;background:var(--emas);transition:width .3s}
+#awal{align-items:flex-end;background:linear-gradient(90deg,#0a1816cc,#0a181600 52%)}
+#awal>div{padding:0 0 max(44px,6vh) max(48px,5vw);max-width:560px}
+#awal h1{font-size:clamp(46px,7.2vw,86px);line-height:.94;color:var(--krem);text-shadow:0 4px 22px #0009}
+#awal p{margin:14px 0 20px;font-size:18px;max-width:28em;text-shadow:0 1px 6px #000c}
+.utama{background:var(--emas);color:#3a2208;font-size:22px;padding:14px 34px 15px;border-radius:14px;box-shadow:0 5px 0 #a8691c;transition:transform .12s,box-shadow .12s}.utama:hover{transform:translateY(-2px);box-shadow:0 7px 0 #a8691c}.utama:active{transform:translateY(4px);box-shadow:0 1px 0 #a8691c}
+.kedua{background:#12302bd9;color:var(--krem);font-size:18px;padding:13px 22px;border-radius:14px;box-shadow:inset 0 0 0 2px #fff4da55}.kedua:hover{background:#1e4a42}
+.baris{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.rute{display:flex;gap:10px;margin-bottom:20px}.rute button{font-size:17px;padding:10px 18px;border-radius:12px;background:#12302bb8;box-shadow:inset 0 0 0 2px #fff4da40;text-align:left}.rute button[aria-pressed=true]{background:#fff4da;color:#2a1a10;box-shadow:none}.rute small{display:block;font:800 13px Nunito,sans-serif;opacity:.8}
+#hasil{align-items:center;justify-content:flex-end;background:linear-gradient(270deg,#0a1816d9,#0a181600 62%)}
+#hasil>div{width:min(430px,92vw);margin-right:max(4vw,16px)}
+#hasil h2{font-size:42px;line-height:1.05;margin-bottom:4px}#hasil .m{display:flex;gap:10px;margin:14px 0}
+#hasil dl{display:grid;grid-template-columns:1fr auto;gap:7px 20px;font-size:18px;margin-bottom:16px}#hasil dd{font-family:"Lilita One";color:var(--emas);font-size:20px}
+#fakta b{display:block}#fakta{font-size:16px;margin-bottom:20px;padding-top:14px;border-top:2px dashed #fff4da40}
+.md{width:58px;height:58px;opacity:.22;filter:grayscale(1)}.md.ya{opacity:1;filter:none;animation:lompat .6s cubic-bezier(.3,1.7,.5,1) both}
+#jeda{align-items:center;justify-content:center;background:#0a1816b8;flex-direction:column;gap:14px;z-index:6}#jeda h2{font-size:44px}
+@media (max-width:640px){#kompas{width:52vw;top:66px}#tujuan{top:128px;font-size:16px}#hitung{font-size:21px;gap:12px}#awal>div{padding:0 22px 40px}#awal{background:linear-gradient(0deg,#0a1816e6,#0a181600 70%)}#hasil{align-items:flex-end;background:linear-gradient(0deg,#0a1816f0 40%,#0a181600)}#hasil>div{margin:0 auto 26px}#hasil h2{font-size:32px}#fakta{font-size:14px;margin-bottom:14px}.md{width:44px;height:44px}#hasil dl{font-size:16px;gap:3px 20px;margin-bottom:10px}}
+@media (max-height:520px){#awal p{margin:8px 0 12px;font-size:15px}.rute{margin-bottom:12px}#hasil h2{font-size:30px}#hasil .m{margin:6px 0}.md{width:40px;height:40px}#hasil dl{gap:0 20px;font-size:15px;margin-bottom:8px}#hasil .utama,#hasil .kedua{font-size:16px;padding:9px 16px}#fakta{font-size:13px;padding-top:6px;margin-bottom:10px}#besar{top:36%}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js"}}</script>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Gim terbang bersama Uci di lembah Gunung Palung"></canvas>
+<div id="hud">
+  <div id="hitung"><span id="hC"><svg viewBox="0 0 24 24" fill="none" stroke="#ffd36b" stroke-width="3"><circle cx="12" cy="12" r="8.5"/></svg><b class="a" id="nC">0</b><small id="nCt">/14</small></span><span id="hB"><svg viewBox="0 0 24 24"><path d="M12 13C5 12 3 6 4 2c5 1 8 5 8 11Zm0 0c7-1 9-7 8-11-5 1-8 5-8 11Z" fill="#e2603a"/><circle cx="12" cy="17" r="4.6" fill="#f3c46a"/></svg><b class="a" id="nB">0</b></span></div>
+  <canvas id="kompas" width="880" height="116"></canvas>
+  <div id="tujuan"></div><div id="besar"></div><div id="bawah"></div>
+  <svg id="cincinT" viewBox="0 0 34 34"><path d="M17 3 28 27 17 21 6 27Z" fill="#ffd36b" stroke="#3a2208" stroke-width="2"/></svg>
+</div>
+<button class="ikon" id="bJeda" aria-label="Jeda" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button>
+<button class="ikon" id="bTutup" aria-label="Kembali ke museum"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+<section class="layar" id="muat"><b class="a" style="font-size:26px">Menyiapkan lembah</b><i><b id="mb"></b></i></section>
+<section class="layar" id="awal" hidden><div><h1>Terbang Palung</h1><p>Kabut menutup hutan Gunung Palung. Bantu Uci melayang melewati cincin cahaya. Setiap cincin menjatuhkan biji tengkawang, dan hutan di bawahnya bersemi.</p><div class="rute"><button id="r0" aria-pressed="true">Rute pagi<small id="rk0">Santai</small></button><button id="r1" aria-pressed="false">Rute senja<small id="rk1">Lincah</small></button></div><button class="utama" id="bMulai">Ayo terbang</button></div></section>
+<section class="layar" id="hasil" hidden><div><h2 id="hJ"></h2><div class="m" id="hM"></div><dl id="hD"></dl><p id="fakta"></p><div class="baris"><button class="utama" id="bLagi">Terbang lagi</button><button class="kedua" id="bLain"></button><button class="kedua" id="bPulang">Ke museum</button></div></div></section>
+<section class="layar" id="jeda" hidden><h2>Jeda</h2><button class="utama" id="bLanjut">Lanjut terbang</button><button class="kedua" id="bUlang">Ulang dari tebing</button></section>
+<script type="module" src="terbang/main.js"></script>
+</body>
+</html>

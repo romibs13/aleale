@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Bekesah Sejarah · Museum Petualangan</title>
+<meta name="description" content="Jelajahi pulau museum Ketapang, kumpulkan 36 kisah budaya, dan kembalikan warna negeri ale-ale.">
+<meta name="theme-color" content="#123a45">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Lilita+One&family=Nunito:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="gaya.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body class="muat">
+<canvas id="dunia" aria-label="Dunia museum tiga dimensi"></canvas>
+<div id="bar1" class="letter"></div><div id="bar2" class="letter"></div>
+
+<section id="muat"><div class="kerangMuat"><i></i><i></i><i></i></div><p id="muatTeks">Menyiapkan pulau</p><div class="garisMuat"><b id="muatBar"></b></div></section>
+
+<section id="judul" hidden>
+  <div class="logo"><h1><span>Bekesah</span><span>Sejarah</span></h1><p>Museum petualangan di tepian Sungai Pawan</p></div>
+  <div class="aksiJudul"><button id="bMulai" class="besar">Mulai</button><button id="bLanjut" class="besar" hidden>Lanjutkan</button><button id="bBaru" class="polos" hidden>Petualangan baru</button></div>
+</section>
+
+<section id="pilih" hidden>
+  <h2>Siapa penjelajahnya?</h2>
+  <div class="barisPilih"><button class="panah" id="pKiri" aria-label="Tokoh sebelumnya">‹</button><div class="namaTokoh"><b id="pNama"></b><small id="pKet"></small></div><button class="panah" id="pKanan" aria-label="Tokoh berikutnya">›</button></div>
+  <form id="fNama"><input id="iNama" maxlength="14" autocomplete="off" placeholder="Tulis namamu" aria-label="Namamu"><button class="besar">Berangkat</button></form>
+</section>
+
+<div id="hud" hidden>
+  <div id="misi"><svg class="ikon" id="misiIkon" viewBox="0 0 48 48"></svg><div><b id="misiZona"></b><span id="misiTeks"></span><div class="titik" id="misiTitik"></div></div></div>
+  <div id="atasKanan">
+    <button id="bGame" aria-label="Daftar mini game"><svg viewBox="0 0 48 48"><use href="#i-main"/></svg><span>Mini game</span><b id="nGame">0/6</b><kbd>G</kbd></button>
+    <div class="hitung" title="Kerang ale-ale"><svg viewBox="0 0 48 48"><use href="#i-kerang"/></svg><b id="nKerang">0</b></div>
+    <div class="hitung kisah" title="Kisah terkumpul"><svg viewBox="0 0 48 48"><use href="#i-lentera"/></svg><b id="nKisah">0</b><small>/36</small></div>
+    <button class="bulat" id="bPaspor" aria-label="Buka paspor"><svg viewBox="0 0 48 48"><use href="#i-paspor"/></svg><kbd>P</kbd></button>
+    <button class="bulat" id="bPeta" aria-label="Buka peta"><svg viewBox="0 0 48 48"><use href="#i-peta"/></svg><kbd>M</kbd></button>
+    <button class="bulat" id="bAtur" aria-label="Pengaturan"><svg viewBox="0 0 48 48"><use href="#i-atur"/></svg></button>
+  </div>
+  <canvas id="mini" width="300" height="300"></canvas>
+  <div id="penanda"><svg viewBox="0 0 48 48"><use href="#i-lentera"/></svg><span></span></div>
+  <div id="penandaM"><svg viewBox="0 0 48 48"><use href="#i-main"/></svg><span></span></div>
+  <button id="ajak" hidden><kbd>E</kbd><span></span></button>
+  <div id="petunjuk"></div>
+  <div id="sentuh"><div id="tuas"><i></i></div><button id="tLompat" aria-label="Lompat"><svg viewBox="0 0 48 48"><path d="M24 8 38 24H30V40H18V24H10Z"/></svg></button></div>
+</div>
+<div id="spanduk"><small></small><b></b><i></i></div>
+<div id="hadiah"><div class="kartu"><img alt=""><small>Kisah terkumpul</small><b></b></div></div>
+<div id="baki" aria-live="polite"></div>
+
+<section id="bicara" hidden>
+  <figure id="fotoB"><img alt=""><figcaption></figcaption></figure>
+  <div class="kotakB"><div class="namaB"></div><p id="teksB"></p><div class="kakiB"><button id="bLewati">Lewati</button><span id="langkahB"></span><button id="bLanjutB">Lanjut <kbd>Spasi</kbd></button></div></div>
+</section>
+
+<dialog id="dPaspor"><div class="buku"><header><h2>Paspor Budaya</h2><p id="pasporRingkas"></p><button class="tutup" aria-label="Tutup">×</button></header><nav id="pasporZona"></nav><div id="pasporIsi"></div></div></dialog>
+<dialog id="dPeta"><div class="petaB"><header><h2>Peta Pulau</h2><button id="bGameP"><svg viewBox="0 0 48 48"><use href="#i-main"/></svg>Mini game</button><button class="tutup" aria-label="Tutup">×</button></header><div class="petaK"><canvas id="petaC" width="1100" height="1100"></canvas><div id="pin"></div></div><p>Pilih tempat yang sudah ditemukan untuk terbang ke sana bersama Tingang. Ikon biru adalah mini game.</p></div></dialog>
+<dialog id="dKuis"><div class="kuis"><small id="kZona"></small><h2 id="kSoal"></h2><div id="kPilih"></div><p id="kKet"></p><div class="kKaki"><span id="kNo"></span><button id="kNanti" class="polos">Nanti saja</button></div></div></dialog>
+<dialog id="dAtur"><div class="atur"><header><h2>Pengaturan</h2><button class="tutup" aria-label="Tutup">×</button></header>
+  <label>Musik <input type="range" id="aMusik" min="0" max="1" step=".05"></label><label>Narasi <input type="range" id="aNarasi" min="0" max="1" step=".05"></label><label>Efek suara <input type="range" id="aEfek" min="0" max="1" step=".05"></label><label>Kecepatan kamera <input type="range" id="aKamera" min=".4" max="2" step=".1"></label>
+  <label>Kualitas gambar <select id="aMutu"><option value="auto">Otomatis</option><option value="2">Tinggi</option><option value="1">Sedang</option><option value="0">Ringan</option></select></label>
+  <label id="lWaktu" hidden>Waktu <select id="aWaktu"><option value="0">Senja</option><option value="1">Malam festival</option></select></label>
+  <label class="cek"><input type="checkbox" id="aTenang"> Kurangi gerakan kamera</label>
+  <details><summary>Kendali</summary><ul><li><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> atau tombol panah: berjalan</li><li><kbd>Shift</kbd>: berlari</li><li><kbd>Spasi</kbd>: lompat, tahan di udara untuk melayang</li><li><kbd>E</kbd>: dengarkan, bermain, berbicara</li><li>Seret tetikus: memutar kamera, roda: jarak</li><li><kbd>P</kbd> paspor, <kbd>M</kbd> peta, <kbd>G</kbd> mini game</li></ul></details>
+  <div class="barisA"><button id="aLepas" class="polos">Saya tersangkut</button><button id="aHapus" class="polos bahaya">Hapus kemajuan</button></div></div></dialog>
+<dialog id="dGame"><div class="gameB"><header><h2>Mini Game</h2><button class="tutup" aria-label="Tutup">×</button></header><div id="gGrid"></div></div></dialog>
+<dialog id="dMain"><iframe title="Mini game" allow="camera; autoplay; fullscreen" src="about:blank"></iframe><button class="tutup" aria-label="Kembali ke museum">×</button></dialog>
+<dialog id="dUmkm"><div class="umkm"><header><h2>Katalog Pasar Tepian</h2><button class="tutup" aria-label="Tutup">×</button></header><nav id="uNav"></nav><div id="uInfo"></div><div id="uGrid"></div></div></dialog>
+<div id="gelap"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-kerang" viewBox="0 0 48 48"><path d="M24 41C10 38 4 27 6 17 9 9 17 7 24 7s15 2 18 10c2 10-4 21-18 24Z" fill="#ffd98c"/><path d="M24 39V9M24 39 14 11M24 39 34 11M23 39 8 18M25 39 40 18" stroke="#b56a2e" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M19 40h10l3 4H16Z" fill="#b56a2e"/></symbol>
+<symbol id="i-lentera" viewBox="0 0 48 48"><path d="M24 3v6" stroke="#8a4a22" stroke-width="3"/><path d="M16 9h16v4H16zM16 37h16v4H16z" fill="#8a4a22"/><path d="M15 13h18c6 8 6 16 0 24H15c-6-8-6-16 0-24Z" fill="#ffb52e"/><path d="M24 13v24M18 13c-4 8-4 16 0 24M30 13c4 8 4 16 0 24" stroke="#fff0b8" stroke-width="2.4" fill="none"/></symbol>
+<symbol id="i-paspor" viewBox="0 0 48 48"><path d="M10 6h24a5 5 0 0 1 5 5v31H14a4 4 0 0 1-4-4Z" fill="currentColor"/><circle cx="25" cy="20" r="7" fill="none" stroke="var(--dalam)" stroke-width="3"/><path d="M16 33h18" stroke="var(--dalam)" stroke-width="3"/></symbol>
+<symbol id="i-peta" viewBox="0 0 48 48"><path d="M6 12 18 7v30L6 42ZM19 7l11 5v30l-11-5ZM31 12l11-5v30l-11 5Z" fill="currentColor"/></symbol>
+<symbol id="i-atur" viewBox="0 0 48 48"><path d="M8 14h20M36 14h4M8 24h6M22 24h18M8 34h16M32 34h8" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="14" r="4.5" fill="currentColor"/><circle cx="18" cy="24" r="4.5" fill="currentColor"/><circle cx="28" cy="34" r="4.5" fill="currentColor"/></symbol>
+<symbol id="i-mahkota" viewBox="0 0 48 48"><path d="M6 14l9 9 9-15 9 15 9-9-4 25H10Z" fill="currentColor"/></symbol>
+<symbol id="i-kain" viewBox="0 0 48 48"><path d="M8 8h32v26l-5.300 6-5.400-5-5.300 5-5.300-5-5.400 5L8 34Z" fill="currentColor"/><path d="M24 13l5 7-5 7-5-7Z" fill="var(--dalam)"/></symbol>
+<symbol id="i-daun" viewBox="0 0 48 48"><path d="M8 40C6 18 20 6 42 7c1 22-12 34-30 31L24 22 8 40Z" fill="currentColor"/></symbol>
+<symbol id="i-perisai" viewBox="0 0 48 48"><path d="M24 3l10 8 3 13-3 13-10 8-10-8-3-13 3-13Z" fill="currentColor"/><path d="M19 19a3 3 0 1 1 0 .1M29 19a3 3 0 1 1 0 .1M18 31q6 5 12 0" stroke="var(--dalam)" stroke-width="3" fill="none"/></symbol>
+<symbol id="i-candi" viewBox="0 0 48 48"><path d="M21 5h6v6h4v7h4v8h4v8h4v8H5v-8h4v-8h4v-8h4v-7h4Z" fill="currentColor"/><path d="M20 42V32a4 4 0 0 1 8 0v10Z" fill="var(--dalam)"/></symbol>
+<symbol id="i-bintang" viewBox="0 0 48 48"><path d="M24 4l6 13 14 2-10 10 2 14-12-7-12 7 2-14L4 19l14-2Z" fill="currentColor"/></symbol>
+<symbol id="i-keranjang" viewBox="0 0 48 48"><path d="M5 20h38l-5 21H10Z" fill="currentColor"/><path d="M13 20C13 4 35 4 35 20" stroke="currentColor" stroke-width="4" fill="none"/><path d="M17 26v10M24 26v10M31 26v10" stroke="var(--dalam)" stroke-width="3"/></symbol>
+<symbol id="i-pohon" viewBox="0 0 48 48"><path d="M24 3c9 0 11 7 10 10 8 1 10 13 1 16-3 2-7 1-8 0l2 15H19l2-15c-3 2-8 1-10-2-7-5-3-14 3-14-1-6 4-10 10-10Z" fill="currentColor"/></symbol>
+<symbol id="i-main" viewBox="0 0 48 48"><path d="M15 12h18c8 0 12 8 12 17 0 9-7 11-11 5l-3-4H17l-3 4C10 40 3 38 3 29c0-9 4-17 12-17Z" fill="currentColor"/><path d="M12 23h9M16.500 18.500v9" stroke="var(--dalam)" stroke-width="3.500" stroke-linecap="round"/><circle cx="31" cy="25" r="2.700" fill="var(--dalam)"/><circle cx="36" cy="20" r="2.700" fill="var(--dalam)"/></symbol>
+<symbol id="i-m-pawan" viewBox="0 0 48 48"><path d="M3 27c13 5 29 5 42 0-3 9-9 12-21 12S6 36 3 27Z" fill="currentColor"/><path d="M13 7l17 26" stroke="currentColor" stroke-width="3.500" stroke-linecap="round"/><path d="M8 3c5-1 9 3 9 9l-4 3c-5-2-8-7-5-12Z" fill="currentColor"/></symbol>
+<symbol id="i-m-sumpit" viewBox="0 0 48 48"><circle cx="24" cy="24" r="18" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="24" cy="24" r="7.500" fill="currentColor"/></symbol>
+<symbol id="i-m-aleale" viewBox="0 0 48 48"><path d="M24 42C10 39 4 27 6 17 9 9 17 7 24 7s15 2 18 10c2 10-4 22-18 25Z" fill="currentColor"/><path d="M24 38V13M23 38 14 15M25 38l9-23" stroke="var(--dalam)" stroke-width="3" stroke-linecap="round"/></symbol>
+<symbol id="i-m-gamelan" viewBox="0 0 48 48"><path d="M7 42V8h34v34" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M17 8v7M31 8v7" stroke="currentColor" stroke-width="2.500"/><circle cx="24" cy="25" r="12" fill="currentColor"/><circle cx="24" cy="25" r="4" fill="var(--dalam)"/></symbol>
+<symbol id="i-m-terbang" viewBox="0 0 48 48"><path d="M2 24C10 6 38 6 46 24c-7-6-37-6-44 0Z" fill="currentColor"/><path d="M13 21l9 12M35 21l-9 12" stroke="currentColor" stroke-width="2.500"/><circle cx="24" cy="34" r="4.500" fill="currentColor"/><path d="M24 37v8" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></symbol>
+</defs></svg>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
