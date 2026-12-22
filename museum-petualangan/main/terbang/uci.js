@@ -14,13 +14,17 @@ const texBulu = (() => { // R tinggi helai, G warna helai, B gumpal
 })();
 
 /* ---------- bentuk badan ---------- */
-function badan() {
+export function pembentuk() { // penyusun badan berbulu, dipakai juga oleh berang-berang di Sungai Pawan
   const P = [], N = [], W = [], B = [], L = [], K = [], I = [];
   const bagian = (tulang, tulang2, nu, nv, fn) => { // fn(arah) -> {p, n?, bulu, sisir, kulit, bobot}
     const i0 = P.length / 3, pos = [], q = []; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const a = i / nu * TAU, b = j / nv * Math.PI, d = new V3(Math.sin(a) * Math.sin(b), Math.cos(b), Math.cos(a) * Math.sin(b)), o = fn(d); pos.push(o.p); q.push(o); }
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const k = j * (nu + 1) + i, o = q[k], A = pos[j * (nu + 1) + (i - 1 + nu) % nu], C = pos[j * (nu + 1) + (i + 1) % nu], D = pos[Math.max(0, j - 1) * (nu + 1) + i], E = pos[Math.min(nv, j + 1) * (nu + 1) + i]; const n = new V3().subVectors(E, D).cross(new V3().subVectors(C, A)); if (n.lengthSq() < 1e-12) n.set(0, j ? -1 : 1, 0); n.normalize(); P.push(o.p.x, o.p.y, o.p.z); N.push(n.x, n.y, n.z); W.push(...(o.kulit || [.16, .075, .045])); B.push(tulang, tulang2, o.bobot ?? 0); L.push(o.bulu); K.push(...(o.sisir || [0, -1, 0])); }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = i0 + j * (nu + 1) + i, b = a + nu + 1; I.push(a, b, a + 1, b, b + 1, a + 1); }
   };
+  return { bagian, hasil: { P, N, W, B, L, K, I } };
+}
+function badan() {
+  const { bagian, hasil } = pembentuk();
   // batang tubuh: perut bundar, dada mengecil
   bagian(0, 1, 26, 18, d => { const y = d.y * .27 + .075, k = (y + .2) / .55, R = .188 * (1 - .22 * halus(.35, 1, k)) * (1 + .06 * Math.sin(k * 3)); const p = new V3(d.x * R / .97, y, d.z * R * (d.z > 0 ? 1.06 : .95) + .012 * (1 - k)); return { p, kulit: [.16 * (d.z > 0 ? 1.12 : .84 + .3 * k), .075, .045], bulu: .070 + (d.z < 0 ? .022 : -.02) + .010 * (1 - k), sisir: [d.x * .3, -1, d.z * .3], bobot: halus(.42, .78, k) }; });
   // kepala dengan wajah terbuka
@@ -37,18 +41,19 @@ function badan() {
   });
   const lengan = (b, r0, r1, l, bulu, pj, gelap = 1) => bagian(b, b, 14, 12, d => { const y = -l / 2 + d.y * (l / 2 + r0 * .8), t = jepit(-y / l), R = campur(r0, r1, t); return { p: new V3(d.x * R, y, d.z * R), bulu: bulu * (pj ? .7 + .6 * Math.sin(t * 2.6) : 1) * (t > .93 && pj ? .45 : 1), sisir: [0, -1, -.35], kulit: [.16 * campur(gelap, pj ? gelap * .62 : gelap * .9, t), .075, .045] }; });
   for (const b of [3, 5]) lengan(b, .058, .046, .255, .080, 0, .86); for (const b of [4, 6]) lengan(b, .046, .034, .25, .110, 1, .8); for (const b of [7, 9]) lengan(b, .078, .056, .15, .070, 0, .74); for (const b of [8, 10]) lengan(b, .052, .038, .13, .060, 1, .62);
-  return { P, N, W, B, L, K, I };
+  return hasil;
 }
-function geoBulu(lapis) {
-  const b = badan(), n = b.P.length / 3, g = new THREE.BufferGeometry(), ul = (a, s) => { const o = new Float32Array(n * s * lapis); for (let l = 0; l < lapis; l++) o.set(a, l * n * s); return new THREE.BufferAttribute(o, s); }, h = new Float32Array(n * lapis), I = new Uint32Array(b.I.length * lapis);
+const geoBulu = lapis => geoLapis(badan(), lapis);
+export function geoLapis(b, lapis) {
+  const n = b.P.length / 3, g = new THREE.BufferGeometry(), ul = (a, s) => { const o = new Float32Array(n * s * lapis); for (let l = 0; l < lapis; l++) o.set(a, l * n * s); return new THREE.BufferAttribute(o, s); }, h = new Float32Array(n * lapis), I = new Uint32Array(b.I.length * lapis);
   for (let l = 0; l < lapis; l++) { h.fill(l / (lapis - 1), l * n, (l + 1) * n); for (let i = 0; i < b.I.length; i++) I[l * b.I.length + i] = b.I[i] + l * n; }
   g.setAttribute('position', ul(b.P, 3)); g.setAttribute('normal', ul(b.N, 3)); g.setAttribute('aW', ul(b.W, 3)); g.setAttribute('aB', ul(b.B, 3)); g.setAttribute('aL', ul(b.L, 1)); g.setAttribute('aK', ul(b.K, 3)); g.setAttribute('aH', new THREE.BufferAttribute(h, 1)); g.setIndex(new THREE.BufferAttribute(I, 1)); return g;
 }
 
 /* ---------- bagian keras: mata, tangan, kaki, telinga ---------- */
-const VS_K = 'attribute vec4 aW; varying vec3 vN, vW, vL; varying vec4 vC; void main(){ vec4 w = modelMatrix*vec4(position,1.); vN = normalize(mat3(modelMatrix)*normal); vW = w.xyz; vL = position; vC = aW; gl_Position = projectionMatrix*viewMatrix*w; }';
-const FS_K = ISI + 'varying vec3 vN, vW, vL; varying vec4 vC; uniform float uBy; void main(){ vec3 n = normalize(vN), V = normalize(cameraPosition-vW); if(!gl_FrontFacing) n = -n; vec3 c = cahaya(vC.rgb, n, uBy, .8, V, 0.); vec3 H = normalize(V+uS); c += uSW*uBy*pow(max(dot(n,H),0.),mix(18.,260.,vC.a))*mix(.05,1.3,vC.a); c += isi(vC.rgb,n,V); c += mix(uKD,uZ,.5)*pow(1.-max(dot(n,V),0.),4.)*mix(.10,.5,vC.a); gl_FragColor = vec4(kabut(c,vW),1.); }';
-class Rakit { // kumpulan bentuk sederhana berwarna dalam satu geometri
+export const VS_K = 'attribute vec4 aW; varying vec3 vN, vW, vL; varying vec4 vC; void main(){ vec4 w = modelMatrix*vec4(position,1.); vN = normalize(mat3(modelMatrix)*normal); vW = w.xyz; vL = position; vC = aW; gl_Position = projectionMatrix*viewMatrix*w; }';
+export const FS_K = ISI + 'varying vec3 vN, vW, vL; varying vec4 vC; uniform float uBy; void main(){ vec3 n = normalize(vN), V = normalize(cameraPosition-vW); if(!gl_FrontFacing) n = -n; vec3 c = cahaya(vC.rgb, n, uBy, .8, V, 0.); vec3 H = normalize(V+uS); c += uSW*uBy*pow(max(dot(n,H),0.),mix(18.,260.,vC.a))*mix(.05,1.3,vC.a); c += isi(vC.rgb,n,V); c += mix(uKD,uZ,.5)*pow(1.-max(dot(n,V),0.),4.)*mix(.10,.5,vC.a); gl_FragColor = vec4(kabut(c,vW),1.); }';
+export class Rakit { // kumpulan bentuk sederhana berwarna dalam satu geometri
   constructor() { this.P = []; this.N = []; this.W = []; this.I = []; }
   tambah(g, w, kilap = 0, m) { g = g.index ? g : g; if (m) g.applyMatrix4(m); const i0 = this.P.length / 3, c = new THREE.Color(w); this.P.push(...g.attributes.position.array); this.N.push(...g.attributes.normal.array); for (let i = 0; i < g.attributes.position.count; i++) this.W.push(c.r, c.g, c.b, kilap); if (g.index) for (const i of g.index.array) this.I.push(i + i0); else for (let i = 0; i < g.attributes.position.count; i++) this.I.push(i + i0); return this; }
   bola(x, y, z, r, w, s = [1, 1, 1], kilap = 0, rot = [0, 0, 0]) { return this.tambah(new THREE.SphereGeometry(r, 14, 10), w, kilap, new THREE.Matrix4().compose(new V3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new V3(...s))); }
