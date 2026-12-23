@@ -28,7 +28,8 @@ function gong(f = 98, v = .4, t = 0) { [1, 1.52, 2.01, 2.74, 3.76].forEach((k, i
 const kicau = () => { const f = 2100 + Math.random() * 1500, n = 2 + Math.random() * 3 | 0; for (let i = 0; i < n; i++) nada(f * (1 + Math.random() * .2), i * .13, .09, .018, 'sine', 0, f * 1.35); };
 const SKALA = [523.3, 587.3, 659.3, 784, 880, 1046.5, 1174.7, 1318.5]; let beruntun = 0, akhir = 0;
 export const bunyi = {
-  kerang() { const n = performance.now(); beruntun = n - akhir < 1500 ? Math.min(beruntun + 1, 7) : 0; akhir = n; const f = SKALA[beruntun]; nada(f, 0, .32, .15); nada(f * 2, .045, .38, .09, 'sine'); },
+  kerang() { const n = performance.now(); beruntun = n - akhir < 1500 ? Math.min(beruntun + 1, 7) : 0; akhir = n; const f = SKALA[beruntun]; nada(f, 0, .32, .15); nada(f * 2, .045, .38, .09, 'sine'); desau(0, .045, .16, 2600, 900, 2); nada(1500, 0, .05, .06, 'square', 0, 620); desau(.12, .6, .035, 1200, 5200, 1.4); },
+  kerangMasuk() { const f = SKALA[beruntun] * 2; nada(f, 0, .22, .06, 'sine'); nada(f * 1.5, .06, .4, .06, 'sine'); },
   lompat() { nada(250, 0, .17, .10, 'sine', 0, 520); desau(0, .14, .05, 500, 1300); }, lompat2() { nada(420, 0, .2, .1, 'sine', 0, 920); desau(0, .2, .1, 900, 2600); },
   mendarat(k = 1) { desau(0, .13, .12 * k, 340, 110, .8); nada(105, 0, .12, .13 * k, 'sine', 0, 58); }, langkah(jenis) { jenis === 'kayu' ? (nada(170 + Math.random() * 40, 0, .06, .05, 'sine', 0, 90), desau(0, .05, .03, 900, 400)) : jenis === 'air' ? desau(0, .16, .06, 900, 2100, .7) : desau(0, .06, .035, 1500 + Math.random() * 600, 700, .8); },
   cebur() { desau(0, .5, .3, 1300, 260, .6); desau(.07, .7, .12, 2600, 700, .8); }, payung() { desau(0, .32, .14, 300, 1500, .7); nada(330, 0, .16, .05, 'sine', 0, 500); },
@@ -36,6 +37,6 @@ export const bunyi = {
   kisah() { [523.3, 659.3, 784, 1046.5, 1318.5].forEach((f, i) => { nada(f, i * .085, .75, .15); nada(f * 2, i * .085, .5, .05, 'sine'); }); gong(130, .16, .1); desau(.1, 1.1, .09, 500, 4200, .7); },
   pulih() { gong(98, .4); [261.6, 329.6, 392, 523.3, 659.3, 784].forEach((f, i) => nada(f, .15 + i * .11, 1.9, .12, 'triangle', .02)); desau(.05, 2.4, .2, 260, 3400, .5); },
   benar() { nada(659, 0, .16, .14); nada(988, .1, .34, .14); }, salah() { nada(233, 0, .22, .12, 'triangle', 0, 180); }, gong(v = .5) { gong(86, v); },
-  kabut() { desau(0, 3.2, .3, 900, 130, .5); nada(196, .2, 2.6, .09, 'sine', .3, 98); nada(147, .4, 3, .08, 'sine', .3, 73); }, zona() { nada(392, 0, .6, .1); nada(523, .12, .7, .1); nada(784, .24, .9, .09); }, enggang() { nada(620, 0, .11, .07, 'sawtooth', 0, 430); nada(560, .15, .13, .07, 'sawtooth', 0, 380); },
+  kabut() { desau(0, 3.2, .3, 900, 130, .5); nada(196, .2, 2.6, .09, 'sine', .3, 98); nada(147, .4, 3, .08, 'sine', .3, 73); }, zona() { nada(392, 0, .6, .1); nada(523, .12, .7, .1); nada(784, .24, .9, .09); }, uci() { nada(430, 0, .13, .08, 'triangle', .02, 645); nada(495, .17, .2, .09, 'triangle', .03, 890); }, uciGirang() { for (let i = 0; i < 4; i++) nada(470 + i * 45, i * .13, .12, .08, 'triangle', .02, 760 + i * 60); }, enggang() { nada(620, 0, .11, .07, 'sawtooth', 0, 430); nada(560, .15, .13, .07, 'sawtooth', 0, 380); },
   kembangApi() { desau(0, .5, .05, 700, 3200, 3); desau(.5, .8, .22, 1700, 180, .5); },
 };

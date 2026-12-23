@@ -219,7 +219,7 @@ function maju(dt0) {
 
 /* ---------- putaran utama dan mutu otomatis ---------- */
 let akhir = 0; const cat = []; let lewati = 2; function gambar() { r.info.reset(); pasca.gambar(scene, cam); return r.info.render; }
-function putaran(ms) { const d = Math.min(ms - akhir, 60); akhir = ms; if (jeda || mode === 'muat') return; maju(Math.min(d / 1000, .05)); gambar(); if (!document.hidden && d > 3) { cat.push(d); if (cat.length >= 90) { const q = cat.sort((a, b) => a - b)[45]; cat.length = 0; if (lewati > 0) lewati--; else if (q > 27 && mutu > 0) { pasangMutu(mutu - 1); lewati = 1; } } } }
+function putaran(ms) { const d = Math.min(ms - akhir, 60); akhir = ms; if (jeda || mode === 'muat') return; maju(Math.min(d / 1000, .05)); gambar(); if (!document.hidden && d > 3) { cat.push(d); if (cat.length >= 90) { const q = cat.sort((a, b) => a - b)[45]; cat.length = 0; if (lewati > 0) lewati--; else if (q > 27 && mutu > 0) { pasangMutu(mutu - 1); gambar(); lewati = 1; } } } }
 $('#bMulai').onclick = () => { S.mulai(); S.bunyi.tekan(); mulaiMain(); }; $('#bLagi').onclick = () => { S.bunyi.tekan(); mulaiMain(); }; $('#bLain').onclick = () => { S.bunyi.tekan(); tata(1 - rute); mulaiMain(); };
 for (const i of [0, 1]) $('#r' + i).onclick = () => { S.mulai(); S.bunyi.tekan(); if (rute !== i) { tata(i); pasca.akh.uniforms.uK.value = .5; } keJudul(); };
 $('#bPulang').onclick = $('#bTutup').onclick = pulang; $('#bJeda').onclick = () => aturJeda(true); $('#bLanjut').onclick = () => aturJeda(false); $('#bUlang').onclick = () => { aturJeda(false); mode = 'hasil'; mulaiMain(); };

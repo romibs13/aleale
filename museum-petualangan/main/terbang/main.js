@@ -201,7 +201,7 @@ function kompas() {
 /* ---------- putaran utama dan mutu otomatis ---------- */
 let akhir = 0; const cat = []; let lewati = 2;
 function gambar() { r.info.reset(); pasca.gambar(scene, cam); return r.info.render; }
-function putaran(ms) { const d = Math.min(ms - akhir, 60); akhir = ms; if (jeda || mode === 'muat') return; maju(Math.min(d / 1000, .05)); kompas(); gambar(); if (!document.hidden && d > 3) { cat.push(d); if (cat.length >= 90) { const m = cat.sort((a, b) => a - b)[45]; cat.length = 0; if (lewati > 0) lewati--; else if (m > 27 && mutu > 0) { pasangMutu(mutu - 1); lewati = 1; } } } }
+function putaran(ms) { const d = Math.min(ms - akhir, 60); akhir = ms; if (jeda || mode === 'muat') return; maju(Math.min(d / 1000, .05)); kompas(); gambar(); if (!document.hidden && d > 3) { cat.push(d); if (cat.length >= 90) { const m = cat.sort((a, b) => a - b)[45]; cat.length = 0; if (lewati > 0) lewati--; else if (m > 27 && mutu > 0) { pasangMutu(mutu - 1); gambar(); lewati = 1; } } } }
 
 $('#bMulai').onclick = () => { S.mulai(); S.bunyi.tekan(); siapTerbang(); }; $('#bLagi').onclick = () => { S.bunyi.tekan(); siapTerbang(); kc.p.set(f.p.x + 3, f.p.y + 1.6, f.p.z + 7); kc.l.set(f.p.x, f.p.y, f.p.z - 5); pasca.akh.uniforms.uK.value = .8; }; $('#bLain').onclick = () => { pasangRute(1 - rute); $('#bLagi').onclick(); };
 for (const i of [0, 1]) $('#r' + i).onclick = () => { S.mulai(); S.bunyi.tekan(); if (rute !== i) { pasangRute(i); pasca.akh.uniforms.uK.value = .5; } keJudul(); };

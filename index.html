@@ -771,9 +771,9 @@
                 style="display:none" onclick="openBatikGame()">Mulai Membatik</button><button class="btn" id="dgamelan"
                 style="display:none" onclick="openGamelanGame()">Mainkan alat musik</button><button class="btn"
                 id="dsyair" style="display:none" onclick="toggleSyair()">🎵 Dengarkan syair gulung</button><button
-                class="btn" id="dpawan" style="display:none">Lomba sampan</button><button class="btn" id="dsumpit"
+                class="btn" id="dpawan" style="display:none">Jaga Sungai Pawan</button><button class="btn" id="dsumpit"
                 style="display:none" onclick="openSumpitGame()">🎯 Coba menyumpit</button><button class="btn" id="daleale"
-                style="display:none">Cari Ale-ale</button><button class="b2" id="dcard">Lihat kartu</button><button
+                style="display:none">Main Surut Pantai</button><button class="b2" id="dcard">Lihat kartu</button><button
                 class="btn" id="dnext">Lanjut ▶</button></div>
     </div>
     <div id="joy">
@@ -874,9 +874,9 @@
             <button class="btn" id="cgamelan" style="display:none" onclick="openGamelanGame()">Mainkan alat
                 musik</button>
             <button class="btn" id="csyair" style="display:none" onclick="toggleSyair()">🎵 Dengarkan syair gulung</button>
-            <button class="btn" id="cpawan" style="display:none">Lomba sampan</button>
+            <button class="btn" id="cpawan" style="display:none">Jaga Sungai Pawan</button>
             <button class="btn" id="csumpit" style="display:none" onclick="openSumpitGame()">🎯 Coba menyumpit</button>
-            <button class="btn" id="caleale" style="display:none">Cari Ale-ale</button>
+            <button class="btn" id="caleale" style="display:none">Main Surut Pantai</button>
             <button class="btn" id="cclose">Tutup</button>
         </div>
     </div>
@@ -7165,15 +7165,15 @@ transformed.y+=0.018*treeBend*sin(treeWindTime*4.3+treePhase+position.z*2.1);`: 
             else if (miniOn && !document.body.classList.contains('dlgon')) { const f = myFloor(); $('minilbl').textContent = 'Lantai ' + (f + 1) + ' · ' + rn(); drawMap($('minicv'), f, false) }
         }, 100);
 
-        /* mini game Cari Ale-ale */
+        /* mini game Surut Pantai: berkasnya di museum-petualangan/main/ */
         (() => {
-            const dlg = document.createElement('dialog'); dlg.id = 'aleale-game'; dlg.setAttribute('aria-label', 'Cari Ale-ale'); dlg.innerHTML = '<iframe title="Mini Game Edukasi Cari Ale-ale" src="about:blank"></iframe>'; document.body.append(dlg);
+            const dlg = document.createElement('dialog'); dlg.id = 'aleale-game'; dlg.setAttribute('aria-label', 'Surut Pantai'); dlg.innerHTML = '<iframe title="Mini game Surut Pantai" src="about:blank"></iframe>'; document.body.append(dlg);
             const fr = dlg.querySelector('iframe'); let trig, prevOpen, prevOv; const close = () => dlg.close();
             dlg.addEventListener('cancel', e => { e.preventDefault(); close() });
             ['keydown', 'keyup', 'pointerdown', 'pointerup', 'click'].forEach(t => dlg.addEventListener(t, e => e.stopPropagation()));
             window.addEventListener('message', e => { if (e.source === fr.contentWindow && dlg.open && e.data?.type === 'aleale:close') close() });
             dlg.addEventListener('close', () => { fr.src = 'about:blank'; open = prevOpen; document.body.style.overflow = prevOv; trig?.focus({ preventScroll: true }) });
-            window.openAlealeGame = () => { if (dlg.open) return; trig = document.activeElement; prevOpen = open; prevOv = document.body.style.overflow; open = true; for (const k in keys) keys[k] = 0; if ('speechSynthesis' in window) speechSynthesis.cancel(); document.body.style.overflow = 'hidden'; fr.src = 'aleale-game.html'; dlg.showModal(); fr.focus() }
+            window.openAlealeGame = () => { if (dlg.open) return; trig = document.activeElement; prevOpen = open; prevOv = document.body.style.overflow; open = true; for (const k in keys) keys[k] = 0; if ('speechSynthesis' in window) speechSynthesis.cancel(); document.body.style.overflow = 'hidden'; fr.src = 'museum-petualangan/main/aleale-game.html'; dlg.showModal(); fr.focus() }
         })();
 
         /* menu, pengaturan, loading */
