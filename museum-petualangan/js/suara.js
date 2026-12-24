@@ -13,9 +13,9 @@ export function mulaiSuara() {
 }
 export function putarLagu(nama) { if (lagu === nama) return; lagu = nama; bgm.src = `musik/${nama}.mp3`; bgm.volume = setelan.musik * .5 * redup; if (setelan.musik > 0) bgm.play().catch(() => {}); }
 export function aturVolume() { if (induk) induk.gain.value = setelan.efek; bgm.volume = Math.min(1, setelan.musik * .5 * redup); if (setelan.musik > 0 && bgm.paused && lagu) bgm.play().catch(() => {}); if (!setelan.musik) bgm.pause(); if (narasi) narasi.volume = setelan.narasi; }
-let bisuSementara = false;
+let bisuSementara = false, redamT = 0; export const redam = s => { redamT = s; }; // kecilkan musik sejenak supaya bunyi penting terdengar
 export function jeda(on) { bisuSementara = on; if (on) { bgm.pause(); hentikanNarasi(); ac?.suspend(); } else { ac?.resume(); aturVolume(); } }
-export function alam(sungai, angin, dt) { if (!ac || bisuSementara) return; sungaiG.gain.value += (sungai * .16 - sungaiG.gain.value) * dt * 2; anginG.gain.value += (angin * .1 - anginG.gain.value) * dt * 2; const t = narasi && !narasi.paused ? .22 : 1; if (Math.abs(redup - t) > .01) { redup += (t - redup) * Math.min(1, dt * 3); bgm.volume = Math.min(1, setelan.musik * .5 * redup); } if (Math.random() < dt * .22) kicau(); }
+export function alam(sungai, angin, dt) { if (!ac || bisuSementara) return; sungaiG.gain.value += (sungai * .16 - sungaiG.gain.value) * dt * 2; anginG.gain.value += (angin * .1 - anginG.gain.value) * dt * 2; redamT -= dt; const t = narasi && !narasi.paused ? .22 : redamT > 0 ? .3 : 1; if (Math.abs(redup - t) > .01) { redup += (t - redup) * Math.min(1, dt * 3); bgm.volume = Math.min(1, setelan.musik * .5 * redup); } if (Math.random() < dt * .22) kicau(); }
 
 export function narasikan(kunci, selesai) {
   hentikanNarasi(); if (!setelan.narasi) return null; const a = new Audio(`suara/${kunci}.mp3`); a.volume = setelan.narasi; narasi = a; a.onended = () => { if (narasi === a) { narasi = null; selesai?.(); } }; a.play().catch(() => { if (narasi === a) narasi = null; }); return a;
@@ -36,7 +36,8 @@ export const bunyi = {
   tekan() { nada(660, 0, .07, .06, 'sine'); }, buka() { nada(392, 0, .16, .08); nada(587, .06, .22, .08); }, tutup() { nada(523, 0, .12, .06); nada(349, .06, .18, .06); },
   kisah() { [523.3, 659.3, 784, 1046.5, 1318.5].forEach((f, i) => { nada(f, i * .085, .75, .15); nada(f * 2, i * .085, .5, .05, 'sine'); }); gong(130, .16, .1); desau(.1, 1.1, .09, 500, 4200, .7); },
   pulih() { gong(98, .4); [261.6, 329.6, 392, 523.3, 659.3, 784].forEach((f, i) => nada(f, .15 + i * .11, 1.9, .12, 'triangle', .02)); desau(.05, 2.4, .2, 260, 3400, .5); },
-  benar() { nada(659, 0, .16, .14); nada(988, .1, .34, .14); }, salah() { nada(233, 0, .22, .12, 'triangle', 0, 180); }, gong(v = .5) { gong(86, v); },
+  benar(n = 0) { const k = [1, 1.122, 1.26][n] || 1; nada(659 * k, 0, .16, .14); nada(988 * k, .1, .4, .14); nada(1318 * k, .2, .5, .07, 'sine'); }, cap() { nada(120, 0, .22, .4, 'sine', 0, 46); desau(0, .1, .4, 700, 160, .7); desau(.02, .3, .08, 300, 120, .6); }, jelang() { desau(0, 1.15, .16, 180, 2600, .8); nada(98, 0, 1.2, .1, 'sine', .8, 196); }, salah() { nada(233, 0, .22, .12, 'triangle', 0, 180); }, gong(v = .5) { gong(86, v); },
   kabut() { desau(0, 3.2, .3, 900, 130, .5); nada(196, .2, 2.6, .09, 'sine', .3, 98); nada(147, .4, 3, .08, 'sine', .3, 73); }, zona() { nada(392, 0, .6, .1); nada(523, .12, .7, .1); nada(784, .24, .9, .09); }, uci() { nada(430, 0, .13, .08, 'triangle', .02, 645); nada(495, .17, .2, .09, 'triangle', .03, 890); }, uciGirang() { for (let i = 0; i < 4; i++) nada(470 + i * 45, i * .13, .12, .08, 'triangle', .02, 760 + i * 60); }, enggang() { nada(620, 0, .11, .07, 'sawtooth', 0, 430); nada(560, .15, .13, .07, 'sawtooth', 0, 380); },
+  terbang() { desau(0, .9, .16, 420, 1900, .6); desau(.55, .9, .1, 1900, 380, .6); }, rem() { desau(0, .22, .1, 1500, 420, .9); },
   kembangApi() { desau(0, .5, .05, 700, 3200, 3); desau(.5, .8, .22, 1700, 180, .5); },
 };

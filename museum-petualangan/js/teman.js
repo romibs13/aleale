@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { ARAH_SURYA, tinggi, jepit, campur } from './dunia.js';
 import { pijakan, dorong } from './pabrik.js';
+import { pasangTeduh, letakTeduh } from './tokoh.js';
 
 const V3 = THREE.Vector3, putarKe = (a, b, k) => { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * k; };
 export const TEMAN = {
@@ -17,21 +18,23 @@ export async function buatUci(scene, lapis, k) {
   class TemanUci extends Uci {
     constructor() {
       super(scene, lapis); this.sayap.g.removeFromParent(); this.tubuh.position.y = PINGGUL; this.g.scale.setScalar(BESAR);
-      this.pos = new V3(); this.v = new V3(); this.tuju = new V3(); this.yaw = 0; this.darat = true; this.fase = 0; this.sisi = 1; this.sisiT = 0; this.diamT = 0; this.macet = 0; this.tinggiT = 0; this.lompatT = 0; this.pemainDarat = true; this.jalan = false; this.lon = null; this.gendong = 0; this.renang = false; this.kuyup = false; this.kibasT = 0; this.condong = 0; this.riakT = 0;
+      this.pos = new V3(); this.v = new V3(); this.tuju = new V3(); this.yaw = 0; this.darat = true; this.fase = 0; this.sisi = 1; this.sisiT = 0; this.diamT = 0; this.macet = 0; this.tinggiT = 0; this.lompatT = 0; this.pemainDarat = true; this.jalan = false; this.lon = null; this.gendong = 0; this.renang = false; this.kuyup = false; this.kibasT = 0; this.condong = 0; this.riakT = 0; this.rebah = 0; this.kecil = 1;
+      // bayangan kontak di bawah kaki, menipis saat Uci melompat
+      this.alas = new THREE.Group(); scene.add(this.alas); this.alasY = 0; this.teduh = pasangTeduh(this.alas, (L, R, B) => { const p = this.pos, h = Math.max(0, p.y - this.alasY), s = Math.sin(this.yaw), c = Math.cos(this.yaw), a = Math.exp(-h * 3); L.set(p.x + c * .10, p.z - s * .10, .17, .5 * a); R.set(p.x - c * .10, p.z + s * .10, .17, .5 * a); B.set(p.x, p.z, .40 + h * .1, .42 * Math.exp(-h * .8)); });
       // mutu ringan menggambar langsung ke layar, jadi pemetaan nada dan warna dikerjakan di sini
       const M = new Set([this.mBulu]); this.g.traverse(q => { if (q.isMesh) M.add(q.material); }); for (const m of M) { m.fragmentShader = m.fragmentShader.replace('void main()', 'void gambarUci()') + '\nvoid main(){ gambarUci();\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'; m.needsUpdate = true; }
       // badan pengganti yang hanya tampak oleh peta bayangan
       const mb = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false }), bay = (r, y, sy, ind) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), mb); m.position.y = y; m.scale.y = sy; m.castShadow = true; m.frustumCulled = false; ind.add(m); };
       bay(.23, .08, 1.4, this.b[0]); bay(.23, .15, 1, this.b[2]); for (const i of [3, 5]) bay(.075, -.16, 2.6, this.b[i]); for (const i of [4, 6]) bay(.075, -.14, 2.4, this.b[i]);
     }
-    set tampak(a) { this.g.visible = this.mesh.visible = a; } get tampak() { return this.g.visible; }
+    set tampak(a) { this.g.visible = this.mesh.visible = this.alas.visible = a; } get tampak() { return this.g.visible; }
     /** Samakan cahaya dan kabut dengan suasana museum saat ini. */
     selaras(T, D, surya, langit) {
       const m = D.uMalam.value, s = surya.intensity / Math.PI; U.uT.value = T; U.uS.value.copy(ARAH_SURYA); U.uSW.value.copy(surya.color).multiplyScalar(s * 1.95);
       U.uLA.value.copy(langit.color).multiplyScalar(langit.intensity / Math.PI * 1.35); U.uLB.value.copy(langit.groundColor).multiplyScalar(langit.intensity / Math.PI * 1.3);
       U.uKD.value.copy(D.uKabut.value); U.uKH.value.copy(D.uKabutS.value).multiplyScalar(campur(1.35, .5, m)); U.uZ.value.copy(D.uAtas.value); U.uHz.value.copy(D.uTengah.value); U.uKp.value = .05;
     }
-    taruh(x, y, z, yaw = this.yaw) { this.pos.set(x, y, z); this.v.set(0, 0, 0); this.yaw = yaw; this.lon = null; this.gendong = 0; this.darat = true; this.macet = this.tinggiT = 0; this.angin.set(0, 0, 0); }
+    taruh(x, y, z, yaw = this.yaw) { this.pos.set(x, y, z); this.v.set(0, 0, 0); this.yaw = yaw; this.lon = null; this.gendong = 0; this.darat = true; this.macet = this.tinggiT = this.rebah = 0; this.kecil = 1; this.angin.set(0, 0, 0); }
     /** Lompat melengkung ke tujuan yang boleh bergerak. */
     loncat(ke, naik = 1.2) { const d = this.pos.distanceTo(ke); if (d > 17) { this.taruh(ke.x, ke.y, ke.z); this.poof = 1.2; k.percik(ke.x, ke.y + .6, ke.z, 16, { warna: ['#ffd98c', '#e8874a'], laju: 2.2, naik: 1, g: 2, umur: .6, ukuran: .15, bulat: 1 }); return; } this.lon = { a: this.pos.clone(), t: 0, lama: jepit(.34 + d * .035, .38, .8), naik: naik + d * .06 }; this.darat = false; this.ganti('lompat'); }
     sasaran(t, o) {
@@ -56,7 +59,8 @@ export async function buatUci(scene, lapis, k) {
       const { pm } = o, p = this.pos, A = this.tuju, laju = Math.hypot(pm.v.x, pm.v.z), idle = pm.darat && laju < .4;
       // menempel di punggung selama pemain melayang dengan payung
       if (pm.melayang && !this.gendong) { this.gendong = .001; this.lon = null; k.bunyi.uci(); } if (this.gendong && (pm.darat || pm.renang)) { this.gendong = 0; this.sisiT = 0; const s = Math.sin(pm.ry), c = Math.cos(pm.ry); A.set(p.x + c * this.sisi * 1.1, 0, p.z - s * this.sisi * 1.1); A.y = pijakan(A.x, A.z, pm.p.y, .8).h; this.loncat(A, .5); }
-      if (this.gendong) { this.gendong = Math.min(1, this.gendong + dt * 4); const q = this.gendong * this.gendong * (3 - 2 * this.gendong), s = Math.sin(pm.ry), c = Math.cos(pm.ry); A.set(pm.p.x - s * .36, pm.p.y + .30, pm.p.z - c * .36); p.lerp(A, q); this.v.copy(pm.v); this.darat = false; this.renang = false; this.yaw = putarKe(this.yaw, pm.ry, Math.min(1, dt * 14)); this.ganti('gendong'); this.diamT = 0; return; }
+      if (this.gendong) { this.gendong = Math.min(1, this.gendong + dt * 4); const q = this.gendong * this.gendong * (3 - 2 * this.gendong), s = Math.sin(pm.ry), c = Math.cos(pm.ry); const maju = Math.min(1, Math.hypot(pm.v.x, pm.v.z) / 9.6), mundur = .37 + maju * .15; A.set(pm.p.x - s * mundur + c * .15, pm.p.y + .33 + maju * .10, pm.p.z - c * mundur - s * .15); this.rebah = campur(this.rebah, .06 + maju * .26, Math.min(1, dt * 7)); this.kecil = campur(this.kecil, .80, Math.min(1, dt * 7)); p.lerp(A, q); this.v.copy(pm.v); this.darat = false; this.renang = false; this.yaw = putarKe(this.yaw, pm.ry, Math.min(1, dt * 14)); this.ganti('gendong'); this.diamT = 0; return; }
+      this.rebah *= Math.exp(-dt * 10); this.kecil = campur(this.kecil, 1, Math.min(1, dt * 7));
       // tempat di samping pemain, condong ke sisi tujuan berikutnya
       this.sisiT -= dt; if (this.sisiT < 0 && !this.lon) { this.sisiT = 2.5; const c = Math.cos(pm.ry), s = Math.sin(pm.ry); if (o.target) { const d = (o.target.x - pm.p.x) * c - (o.target.z - pm.p.z) * s; if (Math.abs(d) > 4) this.sisi = Math.sign(d); } }
       const s = Math.sin(pm.ry), c = Math.cos(pm.ry), maju = idle ? .25 : .75; A.set(pm.p.x + c * this.sisi * 1.3 + s * maju, 0, pm.p.z - s * this.sisi * 1.3 + c * maju); const gA = pijakan(A.x, A.z, pm.p.y + .2, .7).h; A.y = pm.darat && Math.abs(gA - pm.p.y) > 1.3 ? (A.x = pm.p.x - s * .8, A.z = pm.p.z - c * .8, pijakan(A.x, A.z, pm.p.y + .2, .7).h) : gA; if (A.y < APUNG) A.y = APUNG;
@@ -81,8 +85,8 @@ export async function buatUci(scene, lapis, k) {
     }
     mendarat() { const p = this.pos; this.poof = Math.max(this.poof, .25); k.percik(p.x, p.y + .06, p.z, 4, { warna: '#e6d3a8', naik: .3, laju: 1.3, g: .8, umur: .45, ukuran: .17, datar: 1 }); }
     /** Diam di tempat dengan pose tertentu: menyapa, mendengarkan kisah, atau di layar pilih. */
-    tenang(dt, pose, yaw) { this.ganti(pose); this.yaw = putarKe(this.yaw, yaw, 1 - Math.exp(-dt * 7)); this.v.set(0, 0, 0); this.condong *= .9; if (this.lon) { const L = this.lon; L.t += dt / L.lama; const q = Math.min(1, L.t); this.pos.lerpVectors(L.a, this.tuju, q).y += Math.sin(q * Math.PI) * L.naik; this.ganti('lompat'); if (q >= 1) { this.lon = null; this.darat = true; this.mendarat(); } } if (pose === 'bicara') this.senang = Math.max(this.senang, .22 + .22 * Math.sin(this.tP * 13)); }
-    gambar(dt, T, cam) { this.g.position.copy(this.pos); this.g.rotation.set(0, this.yaw, this.condong); this.basah = this.renang ? 1 : this.kuyup ? .75 : 0; this.maju(dt, T, { angin: _an.set(this.v.x, this.v.y * .6, this.v.z).multiplyScalar(-.055).clampLength(0, .55), by: 1 }); cam.getWorldDirection(_ar); this.mesh.visible = this.g.visible && _ar.dot(_an.subVectors(this.pos, cam.position)) > -1.2; }
+    tenang(dt, pose, yaw) { this.ganti(pose); this.yaw = putarKe(this.yaw, yaw, 1 - Math.exp(-dt * 7)); this.v.set(0, 0, 0); this.condong *= .9; this.rebah *= .9; this.kecil = campur(this.kecil, 1, .12); if (this.lon) { const L = this.lon; L.t += dt / L.lama; const q = Math.min(1, L.t); this.pos.lerpVectors(L.a, this.tuju, q).y += Math.sin(q * Math.PI) * L.naik; this.ganti('lompat'); if (q >= 1) { this.lon = null; this.darat = true; this.mendarat(); } } if (pose === 'bicara') this.senang = Math.max(this.senang, .22 + .22 * Math.sin(this.tP * 13)); }
+    gambar(dt, T, cam) { this.g.position.copy(this.pos); this.alas.position.copy(this.pos); this.alasY = letakTeduh(this.teduh, this.pos, 0); this.teduh.visible = !this.renang && !this.gendong && this.alasY > -.45 && this.pos.y - this.alasY < 5; this.g.rotation.set(this.rebah, this.yaw, this.condong, 'YXZ'); this.g.scale.setScalar(BESAR * this.kecil); this.basah = this.renang ? 1 : this.kuyup ? .75 : 0; this.maju(dt, T, { angin: _an.set(this.v.x, this.v.y * .6, this.v.z).multiplyScalar(-.055).clampLength(0, .55), by: 1 }); cam.getWorldDirection(_ar); this.mesh.visible = this.g.visible && _ar.dot(_an.subVectors(this.pos, cam.position)) > -1.2; }
   }
   return new TemanUci();
 }
