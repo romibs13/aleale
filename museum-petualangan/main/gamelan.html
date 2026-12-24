@@ -1,5 +1,95 @@
-<!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Gamelan Hulu Sungai</title>
-<link rel="stylesheet" href="gamelan-game.css"><style>html,body{margin:0;height:100%;background:#0b2128}</style></head>
-<body><script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="gamelan-game.js"></script>
-<script>addEventListener('load',()=>{const d=document.getElementById('gamelan-game');d.addEventListener('close',()=>parent.postMessage({type:'gamelan:close'},location.origin));openGamelanGame()});</script></body></html>
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1c0f0a">
+<title>Begamal · Bekesah Sejarah</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{--krem:#fff4da;--emas:#ffc95c;--tua:#1c0f0a;--aman:max(14px,env(safe-area-inset-right))}
+*{box-sizing:border-box;margin:0;font-synthesis:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--tua);color:var(--krem);font:600 16px/1.5 Nunito,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#tepi{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,#0000 58%,#12040266 100%)}
+h1,h2,b.a,button{font-family:"Lilita One",Nunito,sans-serif;font-weight:400}
+button{border:0;cursor:pointer;color:inherit;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .5s;text-shadow:0 1px 3px #000b,0 0 14px #0009}
+.main #hud{opacity:1}
+#kiri{position:absolute;left:max(22px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));font:400 32px/1 "Lilita One",sans-serif}
+#skor{color:var(--emas)}#kali{display:inline-block;margin-left:10px;font-size:21px;color:#fff;background:#b8321f;border-radius:10px;padding:3px 10px 4px;transform-origin:0 60%;transition:background .3s}#kali.ramai{background:var(--emas);color:#3a2208;text-shadow:none}
+#sem{position:relative;width:190px;height:11px;border-radius:8px;background:#1c0f0acc;box-shadow:0 0 0 2px #fff4dacc;margin:12px 0 7px}#sem i{position:absolute;inset:0;border-radius:8px;background:linear-gradient(90deg,#d8402a,#ff9a3c 55%,#ffd86a);transform-origin:0 50%;transform:scaleX(0);transition:transform .35s cubic-bezier(.3,1.5,.5,1)}
+#penari{font:800 14px/1.2 Nunito,sans-serif}
+#tengah{position:absolute;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);text-align:center;white-space:nowrap}
+#fase{font:400 21px/1.1 "Lilita One",sans-serif}#fase small{font:800 14px Nunito,sans-serif;opacity:.86;margin-right:8px}
+#pita{display:flex;justify-content:center;gap:7px;margin-top:9px;list-style:none;padding:0}
+#pita li{width:34px;height:34px;border-radius:50%;background:#1c0f0ac7;box-shadow:inset 0 0 0 3px var(--w);display:grid;place-items:center;font:400 16px/1 "Lilita One",sans-serif;color:var(--w);text-shadow:none;transition:transform .15s}
+#pita li.kini{transform:scale(1.22);background:var(--w);color:#26130a}#pita li.kena{background:var(--w);color:#26130a}#pita li.luput{opacity:.45;box-shadow:inset 0 0 0 3px #8d7d70;color:#b9a99a}#pita li.gelap.kini{color:#26130a}#pita li.gelap:not(.kini):not(.kena){box-shadow:inset 0 0 0 3px #fff4da99;color:#fff4da}
+.nama{position:absolute;left:0;top:0;text-align:center;font:800 14px/1.15 Nunito,sans-serif;white-space:nowrap;transition:opacity .3s}.nama kbd{display:inline-block;margin:0 5px 0 0}
+kbd{display:inline-block;font:800 14px/1.35 Nunito,sans-serif;background:#fff4daeb;color:#2a1a10;border-radius:6px;padding:1px 8px;text-shadow:none}
+.apung{position:absolute;left:0;top:0;opacity:0;font:400 34px/1 "Lilita One",sans-serif;white-space:nowrap;will-change:transform}.apung{-webkit-text-stroke:7px #2a1208;paint-order:stroke fill}.apung.pas{color:#ffe08a}.apung.bagus{color:#fff4da;font-size:27px}.apung.luput{color:#ffab8c;font-size:23px}
+#besar{position:absolute;left:0;right:0;top:25%;text-align:center;font:400 clamp(34px,6.4vw,72px)/1.02 "Lilita One",sans-serif;opacity:0;text-shadow:0 4px 20px #000b}#besar small{display:block;font:800 18px/1.5 Nunito,sans-serif;color:var(--emas)}
+#besar.ada{animation:besar 1.7s both}#besar.hitung{animation:besar .62s both}#besar.lama{animation:besar 3.4s both}@keyframes besar{0%{opacity:0;transform:scale(.8)}10%{opacity:1;transform:scale(1.05)}18%,78%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-14px)}}
+#ajak{padding:5px 14px;border-radius:10px;background:#1c0c0694;position:absolute;left:50%;top:104px;transform:translateX(-50%);font-size:18px;text-align:center;white-space:nowrap;transition:opacity .3s}
+#bebas{position:absolute;left:50%;top:max(16px,env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:min(560px,46vw);text-align:center;font-size:16px;line-height:1.35}#bebas{text-wrap:balance;padding:8px 16px 10px;border-radius:14px;background:#1c0c06a8}#bebas:empty{background:none}#bebas b{display:block;font:400 24px/1.15 "Lilita One",sans-serif;color:var(--emas)}
+#tbB{pointer-events:auto;position:absolute;left:max(22px,env(safe-area-inset-left));top:max(16px,env(safe-area-inset-top));display:flex;gap:10px;flex-wrap:wrap}
+.lompat{animation:lompat .4s cubic-bezier(.3,1.7,.5,1)}@keyframes lompat{0%{transform:scale(1.45)}}
+.ikon{position:fixed;z-index:7;width:46px;height:46px;border-radius:50%;background:#1c0f0acc;display:grid;place-items:center;top:max(14px,env(safe-area-inset-top));padding:0}.ikon svg{width:23px;height:23px}.ikon:hover{background:#5a2416}
+#bTutup{right:var(--aman)}#bJeda{right:calc(var(--aman) + 56px)}#bBunyi{right:calc(var(--aman) + 112px)}#bBunyi.mati .g{display:none}#bBunyi:not(.mati) .x{display:none}
+.layar{position:fixed;inset:0;z-index:4;display:flex;transition:opacity .4s}
+#muat{background:radial-gradient(circle at 50% 42%,#5a2a16,#1c0f0a 75%);align-items:center;justify-content:center;flex-direction:column;gap:14px;z-index:9}
+#muat i{display:block;width:190px;height:6px;border-radius:9px;background:#0007;overflow:hidden}#muat i b{display:block;height:100%;width:0;background:var(--emas);transition:width .3s}
+.utama{background:var(--emas);color:#3a2208;font-size:22px;padding:13px 32px 14px;border-radius:14px;box-shadow:0 5px 0 #a8691c;transition:transform .12s,box-shadow .12s}.utama:hover{transform:translateY(-2px);box-shadow:0 7px 0 #a8691c}.utama:active{transform:translateY(4px);box-shadow:0 1px 0 #a8691c}
+.kedua{background:#2b150cd9;color:var(--krem);font-size:18px;padding:12px 20px;border-radius:14px;box-shadow:inset 0 0 0 2px #fff4da55}.kedua:hover,.kedua[aria-pressed=true]{background:#6a2a18}
+.baris{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+#awal{align-items:flex-end;justify-content:flex-end;background:linear-gradient(270deg,#1c0c06d6 22%,#1c0c06a6 40%,#1c0c0600 62%)}
+#awal>div{padding:0 max(44px,4.6vw) max(40px,6vh) 0;width:min(500px,46vw)}
+#awal h1{font-size:clamp(54px,8.4vw,104px);line-height:.9;text-shadow:0 4px 22px #0009}
+#awal p{margin:14px 0 18px;font-size:18px;text-shadow:0 1px 6px #000c}
+.tempo{display:flex;gap:8px;margin-bottom:18px}.tempo button,.latih button{font-size:17px;padding:9px 16px;border-radius:12px;background:#2b150cc7;box-shadow:inset 0 0 0 2px #fff4da40;text-align:left}.tempo button[aria-pressed=true]{background:#6a2a18;box-shadow:inset 0 0 0 3px var(--emas)}.tempo small{display:block;font:800 13px Nunito,sans-serif;opacity:.82}
+.latih{display:flex;gap:8px;align-items:center;margin-top:16px;font-size:15px;flex-wrap:wrap}.latih button{font-size:15px;padding:7px 13px}@media(max-width:640px){.latih{gap:6px;font-size:14px;flex-wrap:nowrap}.latih button{font-size:14px;padding:7px 9px}}.latih button:hover{background:#6a2a18}
+#bTentang{background:none;font:800 15px Nunito,sans-serif;text-decoration:underline;text-underline-offset:4px;padding:12px 0 0;opacity:.9}
+#hasil{align-items:center;justify-content:flex-end;background:linear-gradient(270deg,#1c0c06e6,#1c0c0600 62%)}#hasil>div{width:min(430px,92vw);margin-right:max(4vw,16px)}
+#hasil h2{font-size:40px;line-height:1.05}#hasil .m{display:flex;gap:10px;margin:14px 0}.md{width:60px;height:60px;opacity:.24;filter:grayscale(1)}.md.ya{opacity:1;filter:none;animation:lompat .6s cubic-bezier(.3,1.7,.5,1) both}
+#hasil dl{display:grid;grid-template-columns:1fr auto;gap:6px 20px;font-size:18px;margin-bottom:14px}#hasil dd{font:400 20px "Lilita One",sans-serif;color:var(--emas)}#hasil p{font-size:16px;margin-bottom:18px;padding-top:12px;border-top:2px dashed #fff4da40}
+#jeda,#tentang{align-items:center;justify-content:center;background:#1c0c06c4;flex-direction:column;gap:14px;z-index:6}#jeda h2{font-size:44px}
+#tentang>div{width:min(620px,92vw);max-height:90vh;overflow:auto;background:#2b150cf2;border-radius:20px;padding:26px 30px;box-shadow:0 12px 40px #0009}#tentang h2{font-size:29px;color:var(--emas)}#tentang p{margin:10px 0}#tentang ul{list-style:none;padding:0;margin:12px 0 18px;display:grid;gap:7px;font-size:15px;line-height:1.4}#tentang li b{font:400 17px "Lilita One",sans-serif;color:var(--emas);margin-right:6px}
+@media (max-width:640px){
+#kiri{font-size:25px;left:16px}#kali{font-size:17px;margin-left:7px;padding:2px 8px 3px}#sem{width:120px;height:9px;margin:9px 0 5px}#penari{font-size:13px}
+#tengah{top:max(84px,calc(env(safe-area-inset-top) + 80px))}#pita{gap:5px}#pita li{width:33px;height:33px}#ajak{top:172px;font-size:16px}#besar{top:30%}
+#awal{background:linear-gradient(0deg,#1c0c06f2 24%,#1c0c0600 74%)}#awal>div{width:auto;padding:0 20px 24px}#awal h1{font-size:62px}#awal p{margin:8px 0 12px;font-size:16px;line-height:1.4}.tempo{margin-bottom:14px}.tempo button{flex:1;padding:8px 12px}#awal .utama,#awal .kedua{font-size:18px;padding:12px 18px}
+#hasil{align-items:flex-end;background:linear-gradient(0deg,#1c0c06f5 42%,#1c0c0600)}#hasil>div{margin:0 auto 22px}#hasil h2{font-size:31px}#hasil dl{font-size:16px;gap:2px 20px;margin-bottom:10px}#hasil p{font-size:14px;margin-bottom:14px}.md{width:46px;height:46px}
+#tbB{top:max(74px,calc(env(safe-area-inset-top) + 70px));left:16px}#tbB .kedua{font-size:16px;padding:9px 14px}#bebas{font-size:14px;top:max(132px,calc(env(safe-area-inset-top) + 128px));max-width:94vw;padding:6px 12px 8px}#tentang>div{padding:20px 18px}.nama{font-size:13px}
+}
+@media (max-height:520px){
+#awal>div{width:min(500px,54vw);padding-bottom:14px}#awal h1{font-size:52px}#awal p{margin:6px 0 8px;font-size:14px;line-height:1.35}.tempo{margin-bottom:9px}.tempo button{padding:5px 12px;font-size:15px}.tempo small{font-size:12px}#awal .utama,#awal .kedua{font-size:17px;padding:8px 18px 9px}.latih{margin-top:9px;font-size:13px}.latih button{padding:4px 10px;font-size:13px}#bTentang{padding-top:6px;font-size:13px}
+#kiri{font-size:25px}#sem{width:130px;height:9px;margin:8px 0 5px}#pita li{width:27px;height:27px;font-size:13px}#pita{margin-top:6px}#fase{font-size:17px}#ajak{top:74px;font-size:15px}#besar{top:24%;font-size:38px}
+#hasil h2{font-size:28px}#hasil .m{margin:6px 0}.md{width:40px;height:40px}#hasil dl{font-size:15px;gap:0 20px;margin-bottom:6px}#hasil p{font-size:13px;padding-top:6px;margin-bottom:9px}#hasil .utama,#hasil .kedua{font-size:16px;padding:8px 15px}#tentang>div{padding:14px 20px}#tentang ul{grid-template-columns:1fr 1fr;font-size:13px}#tentang p{font-size:14px;margin:6px 0}.nama{font-size:12px}#bebas{font-size:13px;line-height:1.25;width:37vw}#bebas b{font-size:19px}#tbB{gap:7px}#tbB .kedua{font-size:14px;padding:8px 11px}
+}
+#ajak:empty{background:none}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Gim memainkan lima alat musik Begamal di serambi rumah panjang"></canvas>
+<div id="tepi"></div>
+<div id="hud">
+  <div id="kiri"><span id="skor">0</span><span id="kali">x1</span><div id="sem"><i></i></div><div id="penari"></div></div>
+  <div id="tengah"><div id="fase"></div><ol id="pita"></ol></div>
+  <div id="ajak"></div><div id="besar"></div>
+  <div id="tbB" hidden><button class="kedua" id="bUlangi">Ulangi iramaku</button><button class="kedua" id="bKeAwal">Selesai</button></div>
+  <div id="bebas" hidden></div>
+</div>
+<button class="ikon" id="bBunyi" aria-label="Bunyi" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500Z" fill="currentColor"/><path class="g" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="x" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+<button class="ikon" id="bJeda" aria-label="Jeda" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button>
+<button class="ikon" id="bTutup" aria-label="Kembali ke museum" hidden><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+<section class="layar" id="muat"><b class="a" style="font-size:26px" id="muatT">Menyalakan lentera</b><i><b id="mb"></b></i></section>
+<section class="layar" id="awal" hidden><div><h1>Begamal</h1><p>Senja turun di serambi rumah panjang. Pukul gong dan gendang, dan para penari bergerak mengikuti pukulanmu.</p><div class="tempo"><button id="t0" aria-pressed="true">Santai<small id="rk0"></small></button><button id="t1" aria-pressed="false">Kencang<small id="rk1"></small></button></div><div class="baris"><button class="utama" id="bMulai">Malam Begamal</button><button class="kedua" id="bBebas">Main bebas</button></div><div class="latih"><span>Latih satu pola</span><button data-p="0">Sapaan</button><button data-p="1">Langkah</button><button data-p="2">Rampai</button></div><button id="bTentang">Tentang Begamal</button></div></section>
+<section class="layar" id="hasil" hidden><div><h2 id="hJ"></h2><div class="m" id="hM"></div><dl id="hD"></dl><p id="hK"></p><div class="baris"><button class="utama" id="bLagi">Main lagi</button><button class="kedua" id="bBebas2">Main bebas</button><button class="kedua" id="bPulang">Ke museum</button></div></div></section>
+<section class="layar" id="tentang" hidden><div><h2>Kenali, Hormati, Lestarikan</h2><p>Gamelan Hulu Sungai (Begamal) adalah kesenian musik tradisional masyarakat Dayak Krio dari Desa Menyumbung, Kabupaten Ketapang.</p><ul id="daftar"></ul><p>Dalam adat aslinya, penggunaan Gamelan mengikuti ketentuan adat setempat. Simulasi ini memakai ilustrasi visual, bunyi sintetis, gerak tari rekaan, dan pola latihan ilustratif untuk pengenalan budaya, bukan rekaman upacara adat.</p><button class="utama" id="bPaham">Mengerti</button></div></section>
+<section class="layar" id="jeda" hidden><h2>Jeda</h2><button class="utama" id="bLanjut">Lanjut</button><button class="kedua" id="bUlang">Ulang dari awal</button><button class="kedua" id="bMenu">Ke layar awal</button></section>
+<script type="module" src="gamelan/main.js"></script>
+</body>
+</html>

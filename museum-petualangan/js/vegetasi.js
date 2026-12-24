@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { acak, kanvas, tekstur, rias, tinggi, jalanDi, teduhkan, hangatkan, jarakGaris, SUNGAI_HALUS, derau, campur, halus } from './dunia.js';
 import { ZONA } from './zona.js';
-import { BAHAN, bulatan, lantai, tembok, LAMPU, TEMBOK, LANTAI } from './pabrik.js';
+import { BAHAN, bulatan, lantai, tembok, batangBerbentuk, LAMPU, TEMBOK, LANTAI } from './pabrik.js';
 import { PAMERAN, PORTAL } from './tempat.js';
 
 const daunKanvas = kanvas(256, 256, (g, W) => { // gugus daun lonjong
@@ -183,15 +183,24 @@ export function buatHutan(scene, padat = 1) {
 
 /* ---------- pohon Ketapang raksasa ---------- */
 export const POHON = { rBawah: 6.4, tinggiTangga: 30, titikLentera: [], puncak: new THREE.Vector3() };
+/** Jari-jari batang raksasa pada tinggi y (dari pangkal) dan sudut a. Dipakai jala dan tabrakan, jadi keduanya selalu sama. Banir di kaki tangga ditiadakan agar anak tangga pertama bisa diinjak. */
+const TINGGI_BATANG = 40, jariRaksasa = (y, a) => {
+  const t = y / TINGGI_BATANG, dasar = campur(5.2, 3.1, Math.min(1, t * 1.15)), kaki = Math.abs(Math.atan2(Math.sin(a - 1.36), Math.cos(a - 1.36)));
+  const banir = Math.exp(-y * .30) * (1.4 + 3.4 * halus(.45, .95, kaki) * Math.max(0, Math.cos(a * 4 + .6 + Math.sin(a * 2) * .5)) ** 3), alur = Math.sin(a * 13 + Math.sin(y * .22) * 2.2) * .13 + Math.sin(a * 29 + y * .35) * .05;
+  return dasar + banir + alur * (1 + banir * .4) + (t > .85 ? (t - .85) * 9 : 0);
+};
 export function buatPohonRaksasa(scene, pb) {
-  const y0 = tinggi(0, 0) - .6, HT = 40, seg = 44, ring = 34, pos = [], idx = [], col = [], kA = C('#4a3226'), kB = C('#9c7650'), kC = C('#6f8a45');
-  const jari = (y, a) => { const t = y / HT, dasar = campur(5.2, 3.1, Math.min(1, t * 1.15)); const banir = Math.exp(-y * .30) * (1.4 + 3.4 * Math.max(0, Math.cos(a * 4 + .6 + Math.sin(a * 2) * .5)) ** 3); const alur = Math.sin(a * 13 + Math.sin(y * .22) * 2.2) * .13 + Math.sin(a * 29 + y * .35) * .05; return dasar + banir + alur * (1 + banir * .4) + (t > .85 ? (t - .85) * 9 : 0); };
+  const y0 = tinggi(0, 0) - .6, HT = TINGGI_BATANG, seg = 44, ring = 34, pos = [], idx = [], col = [], kA = C('#4a3226'), kB = C('#9c7650'), kC = C('#6f8a45');
+  const jari = jariRaksasa;
   for (let j = 0; j <= ring; j++) { const y = (j / ring) ** 1.25 * HT; for (let i = 0; i <= seg * 2; i++) { const a = i / (seg * 2) * 6.2832, R = jari(y, a); pos.push(Math.cos(a) * R, y0 + y, Math.sin(a) * R); const s = Math.sin(a * 13 + Math.sin(y * .22) * 2.2) * .5 + .5, m = derau(a * 5 + 9, y * .3), k = kA.clone().lerp(kB, .22 + s * .62); if (m > .56) k.lerp(kC, (m - .56) * 1.7); const ao = halus(-1, 6, y); k.multiplyScalar(.62 + .38 * ao); col.push(k.r, k.g, k.b); } }
   const w = seg * 2 + 1; for (let j = 0; j < ring; j++) for (let i = 0; i < seg * 2; i++) { const a = j * w + i, b = a + 1, c = a + w, d = c + 1; idx.push(a, c, b, b, c, d); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeVertexNormals();
+  const nP = 118, putar = 2.35, R0 = 8.3, mulai = 1.25, yA = tinggi(R0 * Math.cos(mulai), R0 * Math.sin(mulai)), nTot = POHON.tinggiTangga;
+  // tinggi putaran tangga terakhir (atau pelataran) pada sudut a, diukur dari y0: dahan tidak boleh memotong ruang jalannya
+  const tanggaDi = a => { let d = (mulai + putar * 6.2832 - a) % 6.2832; if (d < 0) d += 6.2832; if (d > 5.2) d = 0; return yA - y0 + nTot * (1 - Math.max(0, d + .15) / (putar * 6.2832)); };
   const r = acak(123), kayu = [g], bola = [], ujung = [];
   const tingkat = [[33, 25, 9, 7.4], [41, 21, 8, 6.8], [49, 14, 6, 6], [56, 6, 3, 5]];
-  tingkat.forEach(([y, R, n, rb], l) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + l * .7 + (r() - .5) * .25, RR = R * (.9 + r() * .2), x = Math.cos(a) * RR, z = Math.sin(a) * RR, yy = y + (r() - .5) * 2.4; const mul = Math.min(HT - 4, y - 7); kayu.push(batang([[Math.cos(a) * 2.2, y0 + mul, Math.sin(a) * 2.2], [Math.cos(a) * RR * .45, y0 + mul + (yy - mul) * .55, Math.sin(a) * RR * .45], [x * .92, y0 + yy - 1.2, z * .92]], 1.15 - l * .16, .28, '#5c4030', '#8d6b48', 8)); bola.push({ x, y: y0 + yy + .6, z, r: rb * (.9 + r() * .25), sy: .42, n: 34, k: .42 }); bola.push({ x: x * .56 + (r() - .5) * 3, y: y0 + yy + 1.4, z: z * .56 + (r() - .5) * 3, r: rb * .92, sy: .42, n: 22, k: .44 }); ujung.push([x, y0 + yy - 2.2, z]); } });
+  tingkat.forEach(([y, R, n, rb], l) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + l * .7 + (r() - .5) * .25, RR = R * (.9 + r() * .2), x = Math.cos(a) * RR, z = Math.sin(a) * RR, yy = y + (r() - .5) * 2.4; let mul = Math.min(HT - 4, y - 7), siku = mul + (yy - mul) * .55; const yT = tanggaDi(a), tg = mul + (yy - mul) * .4; if (tg + 2.6 > yT && tg - 2.6 < yT + 2.3) { mul = Math.min(mul, yT - 3); siku = Math.min(siku, yT - 2.7); } kayu.push(batang([[Math.cos(a) * 2.2, y0 + mul, Math.sin(a) * 2.2], [Math.cos(a) * RR * .45, y0 + siku, Math.sin(a) * RR * .45], [x * .92, y0 + yy - 1.2, z * .92]], 1.15 - l * .16, .28, '#5c4030', '#8d6b48', 8)); bola.push({ x, y: y0 + yy + .6, z, r: rb * (.9 + r() * .25), sy: .42, n: 34, k: .42 }); bola.push({ x: x * .56 + (r() - .5) * 3, y: y0 + yy + 1.4, z: z * .56 + (r() - .5) * 3, r: rb * .92, sy: .42, n: 22, k: .44 }); ujung.push([x, y0 + yy - 2.2, z]); } });
   bola.push({ x: 0, y: y0 + 60, z: 0, r: 7, sy: .5, n: 34, k: .42 });
   const batangM = new THREE.Mesh(rapi(kayu), bahanRaksasa); batangM.castShadow = batangM.receiveShadow = true; batangM.renderOrder = -1; scene.add(batangM);
   const uHidup = { value: 0 };
@@ -199,9 +208,8 @@ export function buatPohonRaksasa(scene, pb) {
     warna: '{ float q = texture2D(uNoise, vW.xz*.03 + vW.y*.02).r; vec3 em = diffuseColor.rgb*mix(vec3(.9,.95,.8), vec3(1.35,1.05,.55), smoothstep(.35,.7,q)); diffuseColor.rgb = mix(em*vec3(.72,.86,1.02), em, uHidup); }',
     akhir: '{ float tb = pow(saturate(dot(normalize(vW-cameraPosition), uSurya)), 2.); outgoingLight += diffuseColor.rgb*vec3(1.1,.95,.35)*tb*.9 + vec3(1.,.72,.2)*uHidup*.035; }' });
   const gd = gumpal(bola, '#1c5a33', '#b7c93c', 777, new THREE.Vector3(0, y0 + 26, 0)); const daun = new THREE.Mesh(gd, bahan); daun.castShadow = daun.receiveShadow = true; daun.renderOrder = .1; scene.add(daun);
-  bulatan(0, 0, 5.5, y0 - 2, y0 + HT);
+  bulatan(0, 0, 5.5, y0 - 2, y0 + HT); batangBerbentuk(0, 0, y0, y0 + HT, 10.8, jariRaksasa);
   // tangga melingkar
-  const nP = 118, putar = 2.35, R0 = 8.3, mulai = 1.25, yA = tinggi(R0 * Math.cos(mulai), R0 * Math.sin(mulai)), nTot = POHON.tinggiTangga;
   for (let i = 0; i < nP; i++) {
     const t = i / (nP - 1), a = mulai + t * putar * 6.2832, y = yA + t * nTot, R = campur(8.9, 6.9, Math.min(1, t * 1.6)), x = Math.cos(a) * R, z = Math.sin(a) * R, L = R * putar * 6.2832 / nP;
     pb.di(x, y - .16, z, -a + Math.PI / 2, q => { q.kotak(L * .93, .16, 2.7, i % 7 === 0 ? '#a8713c' : '#8d5a30', { mat: 'kayu', tegak: 1 }); if (i % 3 === 0) { q.kotak(.12, 1.15, .12, '#5d3a22', { z: 1.25, y: .1 }); q.pipa([[0, -.1, -1.2], [0, -1.5, -2.6]], .1, '#5d3a22', { segp: 2, seg: 5 }); } });
@@ -211,10 +219,11 @@ export function buatPohonRaksasa(scene, pb) {
     if (i % 9 === 4) { pb.lentera(Math.cos(a) * (R + 1.28), y + 1.25, Math.sin(a) * (R + 1.28), '#ffb84d', 1); }
   }
   // pelataran puncak
-  const aA = mulai + putar * 6.2832, yP = yA + nTot, px = Math.cos(aA) * 9, pz = Math.sin(aA) * 9; POHON.puncak.set(px, yP, pz);
+  const aA = mulai + putar * 6.2832 + .42, yP = yA + nTot, // digeser melewati anak tangga terakhir supaya tangga tiba di tepi pelataran, bukan di bawahnya
+    px = Math.cos(aA) * 9, pz = Math.sin(aA) * 9; POHON.puncak.set(px, yP, pz);
   pb.di(px, yP - .3, pz, -aA + Math.PI / 2, q => {
     q.silinder(4.4, 4.4, .3, '#9a6536', { mat: 'kayu', seg: 20 }); q.silinder(4.55, 4.3, .22, '#5d3a22', { y: -.16, seg: 20 });
-    for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; if (Math.sin(a) > .72) continue; q.kotak(.14, 1.1, .14, '#5d3a22', { x: Math.cos(a) * 4.2, z: Math.sin(a) * 4.2, y: .3 }); }
+    for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; if (Math.sin(a) > .72 || Math.cos(a) > .86) continue; q.kotak(.14, 1.1, .14, '#5d3a22', { x: Math.cos(a) * 4.2, z: Math.sin(a) * 4.2, y: .3 }); }
     q.di(0, .3, -1.6, 0, g => { for (const s of [-1, 1]) { g.kotak(.26, 3.3, .26, '#7a1f1c', { x: s * 1.25 }); g.lentera(s * 1.25, 3.75, 0, '#ffc65c', 1.2); } g.kotak(3.3, .28, .34, '#7a1f1c', { y: 3.1 }); g.kotak(2.4, .3, .12, '#ffffff', { y: 3.42, mat: 'ukir', uv: 1.2 }); g.silinder(.95, .95, .16, '#d99a2b', { y: 1.95, z: .08, rx: Math.PI / 2, mat: 'emas', seg: 26 }); g.torus(.95, .09, '#b87a1c', { y: 1.95, mat: 'emas', seg: 26 }); g.bola(.24, '#ffd670', { y: 1.95, z: .1, mat: 'emas' }); });
   });
   lantai(px, pz, 6.6, 6.6, -aA, yP); lantai(px, pz, 6.6, 6.6, -aA + .785, yP);
