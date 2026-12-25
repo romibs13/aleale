@@ -1,6 +1,9 @@
 // Tata letak dunia, warna tiap zona, dan kuis paspor.
 // Koordinat: x ke timur, z ke selatan. Pohon Ketapang raksasa ada di (0, 0).
 
+/** Gelanggang gasing di tanah lapang barat Bundaran Ale-Ale. TIANG: letak tiang bendera terhadap pusatnya. */
+export const GELANGGANG = { x: -1, z: 60, r: 7, y: 1.84, tinggiTiang: 3.3, TIANG: [[-5.2, 3.9], [-6.3, -.9], [-4.4, -5.0], [.6, -6.4], [5.4, -5.3]] };
+
 export const ZONA = {
   aleale: {
     nama: 'Bundaran Ale-Ale', sub: 'Gerbang Kota Ketapang', x: 20, z: 60, r: 20, y: 1.9,

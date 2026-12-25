@@ -1,13 +1,13 @@
 // Sembilan zona museum: bangunan, alat peraga, dan papan kisah.
 // Semua koordinat di sini lokal terhadap pusat zona (lihat zona.js).
 import * as THREE from 'three';
-import { Pabrik, bulatan, lantai, BAHAN, tulisJudul, tulisKilas, tulisHias, muatKilas } from './pabrik.js';
-import { ZONA } from './zona.js';
+import { Pabrik, SEKAT, bulatan, lantai, BAHAN, tulisJudul, tulisKilas, tulisHias, muatKilas } from './pabrik.js';
+import { ZONA, GELANGGANG } from './zona.js';
 import { KOLEKSI } from './koleksi.js';
 import { tinggi, U, rias } from './dunia.js';
 
 export const PAMERAN = [];   // {id, pos, ry, foto:{...}}
-export const ORANG = [];     // warga: {x,y,z,ry,rupa,gerak}
+export const ORANG = [];     // warga: {x,y,z,ry,rupa,gerak,alas}; alas: berdiri di tanah atau lantai, tingginya dicari sendiri
 export const PORTAL = [];    // titik mini game: jenis, pos, ry
 export const HEWAN = [];     // {jenis,x,y,z,ry}
 export const KERANG = [];    // titik kerang ale-ale tambahan di bangunan
@@ -36,7 +36,8 @@ function pamer(p, id, x, z, ry = hadap(x, z), y = 0) {
     PAMERAN.push({ id, pos, ry: a, foto: { p: q.dunia(0, 1.9, .125), ry: a }, titik: q.dunia(0, 0, 2.3), pemandu: q.dunia(2.35, 0, 1.0) });
   });
 }
-const orang = (p, x, z, ry, rupa, gerak = 'diam', y = 0) => { const v = p.dunia(x, y, z); ORANG.push({ x: v.x, y: v.y, z: v.z, ry: p.arah + ry, rupa, gerak }); };
+/** y hanya diisi bila orangnya berdiri di atas benda yang bukan lantai, misalnya alas patung, tikar, atau peti. */
+const orang = (p, x, z, ry, rupa, gerak = 'diam', y = 0) => { const v = p.dunia(x, y, z); ORANG.push({ x: v.x, y: v.y, z: v.z, ry: p.arah + ry, rupa, gerak, alas: !y }); };
 const portal = (p, jenis, x, z, ry, y = 0) => { const v = p.dunia(x, y, z); p.di(x, y, z, ry, q => { q.silinder(1.25, 1.35, .14, '#caa56a', { mat: 'bata', seg: 20 }); q.torus(1.18, .07, '#ffcf5e', { y: .15, rx: Math.PI / 2, mat: 'emas', seg: 26 }); }); PORTAL.push({ jenis, pos: v, ry: p.arah + ry }); };
 /** Tiang lampu yang tenang: kayu gelap, lengan pendek, satu lentera. */
 const tiangLampu = (p, x, z, h = 2.9, s = 1) => { p.silinder(.17, .22, .3, '#8d8272', { x, z, seg: 8 }); p.silinder(.065, .1, h, '#4b382b', { x, z, seg: 7, padat: true }); p.silinder(.02, .3, .2, '#4b382b', { x, z, y: h + .34, seg: 6 }); p.silinder(.17, .13, .05, '#4b382b', { x, z, y: h, seg: 6 }); p.lentera(x, h + .2, z, '#ffc873', s); };
@@ -189,7 +190,8 @@ const BANGUN = {
     p.di(-19.8, 0, 5.4, hadap(-19.8, 5.4), q => { q.kotak(2, .8, 1.3, '#7a4a28', { mat: 'kayu', padat: true }); q.kotak(1.9, .06, 1.2, '#efe0b4', { y: .8 }); q.pipa([[-.8, .88, -.4], [-.3, .88, .1], [.2, .88, -.15], [.8, .88, .4]], .035, '#3a9dbb', { segp: 12, seg: 4 }); for (const [x, z] of [[-.75, -.35], [-.3, .12], [.2, -.12], [.75, .36]]) { q.silinder(.02, .02, .3, '#8a4a22', { x, z, y: .86, seg: 4 }); q.kotak(.2, .13, .02, '#e23d3d', { x: x + .1, z, y: 1.04 }); } });
     p.di(-9, 0, -12.5, hadap(-9, -12.5), q => { q.silinder(.5, .6, 1.1, '#d8c7a6', { padat: true, seg: 14 }); q.kotak(.8, .14, .8, '#a51d3a', { y: 1.1 }); q.bubut([[.27, 0], [.29, .12], [.25, .18], [.33, .42], [.1, .5], [.05, .72], [0, .74]], '#ffc93f', { y: 1.24, mat: 'emas', seg: 16 }); });
     for (const [x, z] of [[-6, -14], [-10.6, 9.4], [2, -15]]) { tiangLampu(p, x, z); }
-    orang(p, 2.6, 4.4, -1.57, 'penjaga', 'jaga'); orang(p, 2.6, -4.4, -1.57, 'penjaga', 'jaga');
+    // dua penjaga mengapit kaki tangga istana, di luar jalan masuk
+    for (const s of [-1, 1]) orang(p, -.75, s * 3.0, -1.57, 'penjaga', 'jaga');
   },
   melayu(p) {
     const rumah = (x, z, ry, w, d, c1, c2, at, c3, c4, ragam = 0) => p.di(x, 0, z, ry, q => {
@@ -213,11 +215,11 @@ const BANGUN = {
     // balai jawe dan tangga tebu
     p.di(-15.8, 0, 6.2, 1.1, q => { q.kotak(1.9, .7, 1.9, '#ffd23f', { y: 1.0, padat: true }); for (const a of [-1, 1]) for (const b of [-1, 1]) q.silinder(.05, .05, 2.6, '#f0b92e', { x: a * .85, z: b * .85, seg: 6 }); q.atap(2.6, 2.6, .9, '#ffd23f', { y: 2.6, rab: .2, naik: .2, mat: 'dua' }); for (const s of [-1, 1]) q.pipa([[s * .35, 0, 1.9], [s * .35, 1.7, 1]], .055, '#b9c65a', { segp: 1 }); for (let i = 0; i < 5; i++) q.pipa([[-.38, .3 + i * .3, 1.75 - i * .16], [.38, .3 + i * .3, 1.75 - i * .16]], .04, '#d7dc7a', { segp: 1 }); for (let i = 0; i < 5; i++) q.silinder(.17, .2, .1, ['#fff', '#ff8aa5', '#8ad3a0', '#ffd36a', '#fff'][i], { x: -.8 + i * .4, z: 2.5, seg: 10 }); });
     // jemuran kain pelangi
-    const W = ['#c2185b', '#7b2fbf', '#ff8f1f', '#1e9e8a', '#e53950', '#3f51b5']; p.di(-6.8, 0, 14.4, .35 + Math.PI, q => { for (const s of [-1, 1]) q.silinder(.06, .08, 2.7, '#7a4a28', { x: s * 2.6, seg: 7, padat: true }); q.pipa([[-2.6, 2.6, 0], [2.6, 2.6, 0]], .045, '#7a4a28', { segp: 1 }); for (let i = 0; i < 5; i++) q.bidang(.9, 1.8, W[i], { x: -2 + i, y: 1.7, mat: 'kain', ny: 6, gantung: 1, warna2: '#ffd9a0' }); });
+    const W = ['#c2185b', '#7b2fbf', '#ff8f1f', '#1e9e8a', '#e53950', '#3f51b5']; p.di(-6.8, 0, 14.4, .35 + Math.PI, q => { for (const s of [-1, 1]) q.silinder(.06, .08, 2.7, '#7a4a28', { x: s * 2.6, seg: 7, padat: true }); q.pipa([[-2.6, 2.6, 0], [2.6, 2.6, 0]], .045, '#7a4a28', { segp: 1 }); for (let i = 0; i < 5; i++) q.bidang(.9, 1.8, W[i], { x: -2 + i, y: 1.7, mat: 'kain', ny: 6, gantung: 1, warna2: '#ffd9a0' }); for (let i = 0; i < 9; i++) { const v = q.dunia(-2.6 + i * .65, 0, 0); SEKAT.push({ x: v.x, z: v.z, r: .3 }); } });
     portal(p, 'batik', 2.6, 13.2, Math.PI);
     // anyaman
-    p.di(1.2, 0, -12.6, .2, q => { tikar(q, 0, 0, 2.6, 1.8, '#d14f8a'); tikar(q, .3, .1, 1.6, 1.1, '#f0c35a', .06, .4); for (const [x, z, s, c] of [[-.8, -.5, 1, '#d9b36a'], [.7, -.6, .8, '#c98f45'], [0, .3, .65, '#e6c987']]) q.bubut([[0, 0], [.34 * s, 0], [.46 * s, .5 * s], [.42 * s, .5 * s], [.3 * s, .06], [0, .06]], c, { x, z, y: .08, mat: 'anyam', seg: 14, uvx: 6, uvy: 2 }); });
-    orang(p, .4, -13.6, .3, 'warga2', 'duduk'); orang(p, 5.2, 5.6, -2.2, 'warga4', 'diam');
+    p.di(1.2, 0, -12.6, .2, q => { tikar(q, 0, 0, 2.6, 1.8, '#d14f8a'); tikar(q, .3, .1, 1.6, 1.1, '#f0c35a', .06, .4); for (const [x, z, s, c] of [[-.8, -.5, 1, '#d9b36a'], [.7, -.6, .8, '#c98f45'], [0, .3, .65, '#e6c987']]) q.bubut([[0, 0], [.34 * s, 0], [.46 * s, .5 * s], [.42 * s, .5 * s], [.3 * s, .06], [0, .06]], c, { x, z, y: .08, mat: 'anyam', seg: 14, uvx: 6, uvy: 2 }); orang(q, .92, .42, -.25, 'warga2', 'duduk', .1); });
+    orang(p, 5.2, 5.6, -2.2, 'warga4', 'diam');
   },
   hutan(p) {
     // pos jagawana
@@ -276,7 +278,7 @@ const BANGUN = {
     for (const [x, z, h] of [[-9.6, -4.6, 3.2], [-7.4, -5.0, 2.7], [13.8, -4.4, 3.1]]) p.di(x, 0, z, 0, q => { q.silinder(.3, .36, h, '#6b4428', { seg: 10, padat: true }); for (let i = 0; i < 2; i++) { const y = h * (.42 + i * .4); q.bola(.36, '#7d5232', { y, sy: 1.1 }); for (const s of [-1, 1]) { q.bola(.075, '#fff3d6', { x: s * .13, y: y + .06, z: .31, seg: 8, segh: 6 }); q.bola(.04, '#1c1310', { x: s * .13, y: y + .06, z: .37, seg: 6, segh: 5 }); } q.kotak(.2, .06, .08, '#d9372b', { y: y - .17, z: .32 }); q.torus(.33, .05, '#d9372b', { y: y - .32, rx: Math.PI / 2, seg: 14 }); } q.pipa([[-.3, h, 0], [0, h + .55, 0], [.3, h, 0]], .07, '#ffcf5e', { mat: 'emas' }); });
     portal(p, 'sumpit', -3.6, 17.2, 2.7); p.di(-6.8, 0, 19.6, 2.7, q => { for (const [x, h] of [[-1.3, 1.3], [0, 1.9], [1.3, 1.5]]) { q.silinder(.05, .06, h, '#7a4c2a', { x, seg: 6 }); q.silinder(.5, .5, .1, '#fff3d6', { x, y: h, z: .05, rx: Math.PI / 2, seg: 18 }); q.silinder(.33, .33, .12, '#d9372b', { x, y: h, z: .06, rx: Math.PI / 2, seg: 16 }); q.silinder(.14, .14, .14, '#ffd23f', { x, y: h, z: .07, rx: Math.PI / 2, seg: 12 }); } });
     p.di(8.2, 0, 19.8, 2.8, q => { q.kotak(1.4, .6, .8, '#7a4c2a', { mat: 'kayu', padat: true }); for (let i = 0; i < 7; i++) q.bola(.09, '#8a7a4a', { x: -.5 + i * .16, y: .66, sy: 1.4, seg: 7, segh: 5 }); q.pipa([[-.6, .7, .2], [0, .95, .2], [.6, .7, .2]], .02, '#c8402f', {}); });
-    p.di(12.4, 0, 13.4, 0, q => { for (let i = 0; i < 6; i++) q.pipa([[Math.cos(i) * .7, .1, Math.sin(i) * .7], [Math.cos(i + 3) * .5, .22, Math.sin(i + 3) * .5]], .12, '#5e4631', { segp: 1 }); for (const [x, z, h, r, w, w2] of [[0, 0, 1.5, .30, '#ffb02e', '#e8480c'], [.24, .1, 1.0, .22, '#ffc23e', '#f0580e'], [-.24, .08, 1.15, .23, '#ffa428', '#e23e0a'], [.03, .24, .72, .17, '#fff0a0', '#ffb52e'], [-.04, -.22, .95, .2, '#ffc23e', '#f0580e'], [.02, .1, .9, .2, '#fff3b0', '#ffc23e']]) q.bubut([[0, 0], [r * .8, h * .08], [r, h * .22], [r * .72, h * .5], [r * .3, h * .78], [0, h]], w, { x, z, y: .22, rz: -x * .7, rx: z * .5, mat: 'lampu', seg: 7, warna2: w2, ao: 0, lewat: 1 }); for (let i = 0; i < 6; i++) q.bola(.075, i % 2 ? '#ff7a2a' : '#c23a14', { x: Math.cos(i * 1.1) * .42, z: Math.sin(i * 1.1) * .42, y: .1, mat: 'lampu', seg: 5, segh: 4, ao: 0 }); for (let i = 0; i < 9; i++) q.bola(.22, '#8d877d', { x: Math.cos(i * .7) * 1.1, z: Math.sin(i * .7) * 1.1, seg: 7, segh: 5 }); q.cahaya(0, .9, 0, '#ff8a2a', 1.7); });
+    p.di(12.4, 0, 13.4, 0, q => { for (let i = 0; i < 6; i++) q.pipa([[Math.cos(i) * .7, .1, Math.sin(i) * .7], [Math.cos(i + 3) * .5, .22, Math.sin(i + 3) * .5]], .12, '#5e4631', { segp: 1 }); for (const [x, z, h, r, w, w2] of [[0, 0, 1.5, .30, '#ffb02e', '#e8480c'], [.24, .1, 1.0, .22, '#ffc23e', '#f0580e'], [-.24, .08, 1.15, .23, '#ffa428', '#e23e0a'], [.03, .24, .72, .17, '#fff0a0', '#ffb52e'], [-.04, -.22, .95, .2, '#ffc23e', '#f0580e'], [.02, .1, .9, .2, '#fff3b0', '#ffc23e']]) q.bubut([[0, 0], [r * .8, h * .08], [r, h * .22], [r * .72, h * .5], [r * .3, h * .78], [0, h]], w, { x, z, y: .22, rz: -x * .7, rx: z * .5, mat: 'lampu', seg: 7, warna2: w2, ao: 0, lewat: 1 }); for (let i = 0; i < 6; i++) q.bola(.075, i % 2 ? '#ff7a2a' : '#c23a14', { x: Math.cos(i * 1.1) * .42, z: Math.sin(i * 1.1) * .42, y: .1, mat: 'lampu', seg: 5, segh: 4, ao: 0 }); for (let i = 0; i < 9; i++) q.bola(.22, '#8d877d', { x: Math.cos(i * .7) * 1.1, z: Math.sin(i * .7) * 1.1, seg: 7, segh: 5 }); q.cahaya(0, .9, 0, '#ff8a2a', 1.7); const v = q.dunia(0, 0, 0); SEKAT.push({ x: v.x, z: v.z, r: 1.35 }); });
   },
   negeribaru(p) {
     // candi bata dalam cungkup
@@ -375,8 +377,47 @@ function jembatanKayu(p) { const L = 28, n = 20; for (let i = 0; i < n; i++) { c
   for (const s of [-1, 1]) { p.pipa(Array.from({ length: 11 }, (_, i) => [-L / 2 + i * L / 10, Math.sin(i / 10 * Math.PI) * 1.1 + .92, s * 1.6]), .05, '#c9a05a', { segp: 24, seg: 5 }); p.padat(L, 4, .25, { z: s * 1.65, y: -.5 }); for (const x of [-7, -2.4, 2.4, 7]) p.silinder(.16, .2, 5, '#5d3a22', { x, z: s * 1.4, y: -4, seg: 7 }); } }
 
 /* ---------- bangun semuanya ---------- */
+/** Gelanggang gasing: pondok penonton, tiang bendera, tempayan, dan rak gasing. Warganya ada di gelanggang.js. */
+function gelanggangGasing(p) {
+  const B1 = '#a98f4e', B2 = '#8a7038', K = '#7a5535', KT = '#5a3c26', T = '#a8875a';
+  { const v = p.dunia(3.9, 0, .1); PORTAL.push({ jenis: 'gasing', pos: v, ry: p.arah + Math.PI / 2, tanpaAlas: 1 }); } // tanpa alas batu: seluruh gelanggang adalah pintu masuknya
+  for (const [x, z] of GELANGGANG.TIANG) { const y = p.dunia(0, 0, 0), h = GELANGGANG.tinggiTiang + tinggi(y.x + x, y.z + z) - y.y; p.silinder(.034, .052, h + .3, B1, { x, z, y: -.3, seg: 7, warna2: '#c3ab68', padat: true }); for (let i = 1; i < 6; i++) p.silinder(.052 - i * .002, .052 - i * .002, .03, B2, { x, z, y: h * i / 6, seg: 7, lewat: 1 }); p.bola(.06, '#c8372b', { x, z, y: h + .02, seg: 8, segh: 6, lewat: 1 }); const k = 1 - .30 / Math.hypot(x, z); p.pipa([[x, h - .42, z], [x * (k + .012), h - .36, z * (k + .012)]], .012, B2, { segp: 1, lewat: 1 }); p.lentera(x * k, h - .62, z * k, '#ffb861', .72); }
+  // pondok beratap daun, tempat orang tua duduk menonton
+  p.di(-3.9, 0, 4.9, Math.atan2(3.9, -4.9), q => {
+    for (const x of [-1.35, 1.35]) for (const z of [-.95, .95]) { q.silinder(.062, .075, 2.35, K, { x, z, seg: 8, padat: true }); q.silinder(.12, .15, .16, '#8d8577', { x, z, seg: 8 }); }
+    q.kotak(2.96, .10, 2.14, '#a27449', { y: .44, mat: 'kayu', pijak: true }); for (const z of [-.98, .98]) q.kotak(3.0, .12, .10, KT, { y: .33, z, mat: 'kayu' }); for (const x of [-1, 0, 1]) q.kotak(.08, .10, 2.1, KT, { y: .34, x, mat: 'kayu' });
+    q.kotak(2.8, .30, .05, '#93683f', { y: .74, z: -.96, mat: 'kayu', lewat: 1 }); for (const x of [-1.38, 1.38]) q.kotak(.05, .30, 1.0, '#93683f', { y: .74, x, z: -.48, mat: 'kayu', lewat: 1 });
+    q.pipa([[-1.5, 2.33, .95], [1.5, 2.33, .95]], .045, K, { segp: 1 }); q.pipa([[-1.5, 2.33, -.95], [1.5, 2.33, -.95]], .045, K, { segp: 1 }); for (const x of [-1.35, 1.35]) q.pipa([[x, 2.30, -1.1], [x, 2.30, 1.1]], .04, K, { segp: 1 });
+    q.atap(3.8, 3.1, 1.02, '#b0935c', { y: 2.30, rab: 2.6, cekung: .08, tebal: .16, nok: '#84683c', nokR: .075, lewat: 1 });
+    for (let i = 0; i < 46; i++) { const s = i < 23 ? 1 : -1, x = -1.86 + (i % 23) * .169; q.kotak(.13, .17 + (i * 7 % 5) * .022, .018, i % 3 ? '#a08450' : '#bda06a', { x, y: 2.10 - (i * 5 % 4) * .012, z: s * 1.55, rx: s * -.10, lewat: 1, ao: 0 }); }
+    q.lentera(1.12, 1.98, -.62, '#ffc873', .55);
+    tikar(q, .35, .15, 1.7, 1.1, '#b0402f', .545);
+    // rak gasing dan perlengkapan minum
+    q.kotak(1.0, .05, .30, '#8a5f38', { x: -.82, y: .86, z: -.80, mat: 'kayu', lewat: 1 }); for (const x of [-1.24, -.40]) q.kotak(.06, .34, .26, KT, { x, y: .54, z: -.80, mat: 'kayu', lewat: 1 });
+    for (const [i, [x, w1, w2]] of [[-1.16, '#b98a55', '#a8321f'], [-.82, '#4a2c1b', '#d9a63a'], [-.48, '#d09a3a', '#1f6a5c']].entries()) { q.bubut([[.02, 0], [.05, .03], [.115, .11], [.125, .145], [.11, .175], [.04, .21], [.024, .24], [.03, .265], [.0, .275]], w1, { x, y: .91, z: -.80, mat: 'kayu', seg: 16, ry: i }); q.torus(.104, .009, w2, { x, y: 1.09, z: -.80, rx: Math.PI / 2, seg: 18, seg2: 5 }); }
+    q.bubut([[.0, 0], [.10, .01], [.13, .06], [.11, .13], [.05, .16], [.045, .20], [.0, .21]], '#c9c2b4', { x: 1.08, y: .54, z: .35, seg: 14 }); q.torus(.075, .010, '#c9c2b4', { x: 1.08, y: .70, z: .35, seg: 14, busur: Math.PI }); for (const [x, z] of [[.92, .62], [1.18, .66]]) q.silinder(.035, .028, .08, '#f0e4c8', { x, z, y: .54, seg: 9 });
+  });
+  // tempayan air dan kelapa muda di samping pondok
+  p.bubut([[0, 0], [.20, .01], [.36, .22], [.40, .46], [.33, .66], [.24, .74], [.27, .80], [.23, .80], [.20, .74]], '#8c4f2f', { x: -5.5, z: 2.75, seg: 18, warna2: '#a9683f' }); p.silinder(.27, .27, .03, K, { x: -5.5, z: 2.75, y: .80, seg: 14 }); p.di(-5.4, .84, 2.75, .6, q => { q.bola(.07, '#b48a55', { y: .05, tutup: 1.7, rx: Math.PI, mat: 'dua', seg: 10, segh: 6 }); q.pipa([[0, .05, 0], [.26, .09, 0]], .012, K, { segp: 1 }); });
+  for (const [x, z, y, w] of [[-5.0, 1.95, .15, '#6f9a3a'], [-5.32, 1.72, .15, '#85a845'], [-4.78, 1.66, .15, '#5d8a35'], [-5.06, 1.74, .38, '#7ba23f']]) p.bola(.17, w, { x, z, y, sy: 1.12, seg: 12, segh: 9, warna2: '#a9bd5a' });
+  // batang kelapa untuk duduk
+  p.di(3.05, 0, 3.75, .70, q => {
+    const L = 2.3, P = [[.150, 0], [.172, .012]]; for (let i = 0; i < 17; i++) { const y = .05 + i * .131, r = .176 + i * .0011 + Math.sin(i * 2.7) * .004; P.push([r - .004, y], [r + .010, y + .012], [r - .002, y + .034], [r - .005, y + .088]); } P.push([.186, L - .012], [.160, L]);
+    q.bubut(P, '#7d654d', { x: L / 2, y: .215, rz: Math.PI / 2, seg: 18, warna2: '#a48a6c' }); for (const s of [-1, 1]) for (const [r, w, e] of [[.158, '#c9a878', .004], [.105, '#b78f5e', .007], [.050, '#d6ba8e', .010]]) q.silinder(r, r, .006, w, { x: s * (L / 2 + e) + (s > 0 ? .003 : .003), y: .215, rz: Math.PI / 2, seg: 16 });
+    for (const x of [-.72, .70]) for (const z of [-.17, .17]) q.silinder(.040, .055, .16, '#5b4030', { x, z, y: 0, rx: z * -1.6, seg: 7 });
+    q.padat(2.3, .42, .36);
+  });
+  orang(p, -3.72, 4.68, Math.atan2(3.72, -4.68), 'gasK1', 'duduk', .56);
+}
+/** Hanya gelanggang gasing dan bangunan yang tampak dari sana. Dipakai mini game supaya muatannya ringan. */
+export function bangunSekitarGelanggang(scene, zona = []) {
+  const z = GELANGGANG, p = new Pabrik(z.x, tinggi(z.x, z.z), z.z), grup = {}; gelanggangGasing(p); grup.gelanggang = p.jadi(scene);
+  for (const k of zona) { const q = ZONA[k], b = new Pabrik(q.x, q.y, q.z); BANGUN[k](b); grup[k] = b.jadi(scene); }
+  const j = new Pabrik(-24.2, 1.62, 41.6, 0); jembatanPawan(j); grup.j1 = j.jadi(scene); return grup;
+}
 export function bangunTempat(scene) {
   const grup = {};
+  { const z = GELANGGANG, p = new Pabrik(z.x, tinggi(z.x, z.z), z.z); gelanggangGasing(p); grup.gelanggang = p.jadi(scene); }
   for (const k in BANGUN) { const z = ZONA[k], p = new Pabrik(z.x, z.y, z.z); BANGUN[k](p); grup[k] = p.jadi(scene); }
   const g = new Pabrik(20, tinggi(20, 95), 95); gerbang(g); grup.gerbang = g.jadi(scene);
   const j1 = new Pabrik(-24.2, 1.62, 41.6, 0); jembatanPawan(j1); grup.j1 = j1.jadi(scene);

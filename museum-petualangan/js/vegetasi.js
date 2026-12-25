@@ -2,9 +2,9 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { acak, kanvas, tekstur, rias, tinggi, jalanDi, teduhkan, hangatkan, jarakGaris, SUNGAI_HALUS, derau, campur, halus } from './dunia.js';
-import { ZONA } from './zona.js';
+import { ZONA, GELANGGANG } from './zona.js';
 import { BAHAN, bulatan, lantai, tembok, batangBerbentuk, LAMPU, TEMBOK, LANTAI } from './pabrik.js';
-import { PAMERAN, PORTAL } from './tempat.js';
+import { PAMERAN, PORTAL, ORANG } from './tempat.js';
 
 const daunKanvas = kanvas(256, 256, (g, W) => { // gugus daun lonjong
   const r = acak(21); g.translate(W / 2, W / 2);
@@ -115,9 +115,9 @@ function tambahSaringan(scene, bagian, matriks, warna, o) {
   const e = { src: matriks, warna, n, ...o, gambar: [], bayang: [] };
   for (const { g, m, w } of bagian) { e.gambar.push(buat(g, m, false, w && warna)); if (o.bayang) e.bayang.push(buat(g, w ? bayangDaun : bayangKayu, true)); } saringan.push(e); return [...e.gambar, ...e.bayang];
 }
-const kunciS = { p: new THREE.Vector3(1e9, 0, 0), q: new THREE.Quaternion(), t: new THREE.Vector3(1e9, 0, 0), f: 0 };
+const kunciS = { p: new THREE.Vector3(1e9, 0, 0), q: new THREE.Quaternion(), t: new THREE.Vector3(1e9, 0, 0), y: 0, f: 0 };
 function saring(cam, surya) {
-  const C = cam.matrixWorld.elements; _s1.set(C[12], C[13], C[14]); const geser = _s1.distanceToSquared(kunciS.p) > .8 || cam.quaternion.angleTo(kunciS.q) > .035 || Math.abs(cam.fov - kunciS.f) > 1.5, sm = surya && surya.target.position.distanceToSquared(kunciS.t) > .5;
+  const C = cam.matrixWorld.elements; _s1.set(C[12], C[13], C[14]); const geser = _s1.distanceToSquared(kunciS.p) > .8 || cam.quaternion.angleTo(kunciS.q) > .035 || Math.abs(cam.fov - kunciS.f) > 1.5, sm = surya && (surya.target.position.distanceToSquared(kunciS.t) > .5 || Math.abs(surya.position.y - surya.target.position.y - kunciS.y) > .6);
   if (geser) {
     kunciS.p.copy(_s1); kunciS.q.copy(cam.quaternion); kunciS.f = cam.fov; _pr.multiplyMatrices(cam.projectionMatrix, _s2 && cam.matrixWorldInverse); _fr.setFromProjectionMatrix(_pr);
     for (const e of saringan) { let k = 0; const S = e.src, T = e.gambar.map(m => m.instanceMatrix.array), w = e.warna, wm = w && e.gambar.find(m => m.instanceColor), wa = wm && wm.instanceColor.array;
@@ -128,7 +128,7 @@ function saring(cam, surya) {
       for (const m of e.gambar) { m.count = k; m.visible = k > 0; if (k) unggah(m.instanceMatrix, k * 16); } if (wm && k) unggah(wm.instanceColor, k * 3); }
   }
   if (sm) { // kotak bayangan matahari
-    const t = surya.target.position; kunciS.t.copy(t); const A = _s1.subVectors(surya.position, t).normalize().clone(), K = _s2.set(0, 1, 0).cross(A).normalize().clone(), At = A.clone().cross(K);
+    const t = surya.target.position; kunciS.t.copy(t); kunciS.y = surya.position.y - t.y; const A = _s1.subVectors(surya.position, t).normalize().clone(), K = _s2.set(0, 1, 0).cross(A).normalize().clone(), At = A.clone().cross(K);
     for (const e of saringan) if (e.bayang.length) { let k = 0; const S = e.src, T = e.bayang.map(m => m.instanceMatrix.array);
       for (let i = 0; i < e.n; i++) { const a = i * 16, sk = S[a + 5], dx = S[a + 12] - t.x, dy = S[a + 13] + e.h * sk * .5 - t.y, dz = S[a + 14] - t.z, R = 46 + e.r * sk; if (Math.abs(dx * K.x + dy * K.y + dz * K.z) > R || Math.abs(dx * At.x + dy * At.y + dz * At.z) > R) continue; for (const q of T) for (let b = 0; b < 16; b++) q[k * 16 + b] = S[a + b]; k++; }
       for (const m of e.bayang) { m.nyata = k; m.visible = k > 0; if (k) unggah(m.instanceMatrix, k * 16); } }
@@ -141,7 +141,7 @@ export function buatHutan(scene, padat = 1) {
   const TIBA = { pohon: [9, 17], aleale: [0, 13], pahlawan: [0, -9] }, lorong = [];
   for (const k in ZONA) { const z = ZONA[k], t = TIBA[k] || [0, 5], L = Math.hypot(...t); lorong.push([z.x + t[0] * (1 + 9 / L), z.z + t[1] * (1 + 9 / L), z.x, z.z, 3.4, 6.2]); }
   for (const p of PAMERAN) lorong.push([p.pos.x, p.pos.z, p.pos.x + Math.sin(p.ry) * 8, p.pos.z + Math.cos(p.ry) * 8, 2, 3.6]);
-  const halang = (x, z, besar) => { for (const [a, b, c, d, r1, r2] of lorong) if (jarakGaris(x, z, [[a, b], [c, d]]) < (besar ? r2 : r1)) return true; return false; };
+  const halang = (x, z, besar) => { if (Math.hypot(x - GELANGGANG.x, z - GELANGGANG.z) < (besar ? 10.5 : 6.9)) return true; for (const [a, b, c, d, r1, r2] of lorong) if (jarakGaris(x, z, [[a, b], [c, d]]) < (besar ? r2 : r1)) return true; return false; };
   const taruh = (j, x, z, s, o = {}) => { if (halang(x, z, !['semak', 'semakBunga', 'pakis', 'batu'].includes(j))) { r(); r(); return; } (T[j] ||= []).push([x, z, s, r() * 6.283, o.y ?? tinggi(x, z), .92 + r() * .16]); const q = J[j]; if (q.r) { const y = tinggi(x, z); bulatan(x + (j === 'kelapa' ? 0 : 0), z, q.r * s * .8, y - 1, y + (q.h || 3) * s * .8); } };
   const bebas = (x, z, jarak) => { if (jalanDi(x, z) > .15) return false; for (const a of [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]]) if (jalanDi(x + a[0], z + a[1]) > .3) return false; for (const k in ZONA) if (Math.hypot(x - ZONA[k].x, z - ZONA[k].z) < ZONA[k].r + jarak) return false; return jarakGaris(x, z, SUNGAI_HALUS) > 9.5; };
   const ada = []; const jauh = (x, z, d) => { for (const [a, b, c] of ada) if (Math.hypot(a - x, b - z) < d + c) return false; ada.push([x, z, d]); return true; };
@@ -175,7 +175,8 @@ export function buatHutan(scene, padat = 1) {
   const R = { hutan: [4.6, .62], rindang: [3.6, .55], ketapang: [3.4, .55], bambu: [2.4, .6], kelapa: [1.5, .5], pisang: [1.5, .5], semak: [1.35, .6], semakBunga: [1.2, .6], pakis: [.9, .4], batu: [1.3, .6] }, teduh = [];
   for (const j in T) for (const [x, z, s] of T[j]) teduh.push([x, z, R[j][0] * s, R[j][1]]);
   teduhkan(teduh, TEMBOK.filter(t => t.y0 < tinggi(t.x, t.z) + .8).map(t => [t.x, t.z, t.w, t.d, Math.atan2(t.s, t.c)]),
-    LANTAI.filter(t => Math.min(t.ya, t.yb) < tinggi(t.x, t.z) + .9 && tinggi(t.x, t.z) > .5).map(t => [t.x, t.z, t.w, t.d, Math.atan2(t.s, t.c)]).concat(PORTAL.flatMap(p => [[p.pos.x, p.pos.z, 1.15, 1.15, 0], [p.pos.x, p.pos.z, 1.15, 1.15, .785]])));
+    LANTAI.filter(t => Math.min(t.ya, t.yb) < tinggi(t.x, t.z) + .9 && tinggi(t.x, t.z) > .5).map(t => [t.x, t.z, t.w, t.d, Math.atan2(t.s, t.c)]).concat(PORTAL.filter(p => !p.tanpaAlas).flatMap(p => [[p.pos.x, p.pos.z, 1.15, 1.15, 0], [p.pos.x, p.pos.z, 1.15, 1.15, .785]])),
+    ORANG.filter(o => !o.R && o.gerak !== 'jual' && jalanDi(o.x, o.z) < .4).map(o => [o.x, o.z, 1.9]).concat([[GELANGGANG.x, GELANGGANG.z, 8.2]])); // rumput tidak menutupi kaki warga
   hangatkan([...LAMPU.filter(l => l[0].y - tinggi(l[0].x, l[0].z) < 5.5).map(l => [l[0].x, l[0].z, 6.5, .34]), ...PAMERAN.map(p => [p.pos.x + Math.sin(p.ry) * 1.6, p.pos.z + Math.cos(p.ry) * 1.6, 8.5, .55])]);
   let surya = null; const lama = scene.onBeforeRender; scene.onBeforeRender = (rn, sc, cam, ...x) => { lama?.(rn, sc, cam, ...x); surya ||= sc.children.find(q => q.isDirectionalLight); saring(cam, surya); };
   return { daftar, T };

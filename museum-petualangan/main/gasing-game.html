@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#24130b">
+<title>Pangkak Gasing · Bekesah Sejarah</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800&display=swap">
+<style>
+:root{--krem:#fff4da;--emas:#ffc654;--tua:#24130b;--bata:#b5502a;--lawan:#ff8a63;--aman:max(14px,env(safe-area-inset-right))}
+*{box-sizing:border-box;margin:0;font-synthesis:none;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--tua);color:var(--krem);font:600 16px/1.5 Nunito,system-ui,sans-serif;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+h1,h2,h3,button{font-family:"Lilita One",Nunito,sans-serif;font-weight:400}
+button{border:0;cursor:pointer;color:inherit;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+[hidden]{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;text-shadow:0 1px 3px #000b,0 0 14px #0009}.main #hud{opacity:1}
+#papan{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top));transform:translateX(-50%);display:grid;grid-template-columns:minmax(150px,220px) auto minmax(150px,220px);gap:4px 18px;align-items:center}
+#papan b{font:400 21px/1.1 "Lilita One",sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#papan b:nth-of-type(1){text-align:right}#papan b:nth-of-type(2){grid-column:3;grid-row:1}
+#babak{grid-column:2;grid-row:1;display:flex;gap:7px;align-items:center;font:800 14px/1 Nunito,sans-serif}
+.nilai{display:flex;gap:5px}.nilai i{width:15px;height:15px;border-radius:50%;background:#24130bb8;box-shadow:inset 0 0 0 2.5px #fff4daaa}.nilai i.ya{background:var(--emas);box-shadow:inset 0 0 0 2.5px #fff4da;animation:lompat .5s cubic-bezier(.3,1.7,.5,1)}#n1 i.ya{background:var(--lawan)}
+.putar{height:11px;border-radius:7px;background:#24130bcc;box-shadow:0 0 0 2px #fff4dacc;overflow:hidden;opacity:0;transition:opacity .3s}.putar.ada{opacity:1}.putar i{display:block;height:100%;border-radius:7px;background:linear-gradient(90deg,#ff9d3b,var(--emas));transform-origin:100% 50%}#p1{grid-column:3;grid-row:2}#p1 i{background:linear-gradient(90deg,var(--lawan),#d8452a);transform-origin:0 50%}#p0{grid-column:1;grid-row:2}.putar.gawat{animation:gawat .5s infinite alternate}@keyframes gawat{to{box-shadow:0 0 0 2px #fff4dacc,0 0 16px 3px #ff6a3a}}
+#lilit{position:absolute;left:0;top:0;width:360px;height:360px;margin:-180px 0 0 -180px;opacity:0;transition:opacity .3s;overflow:visible}#lilit.ada{opacity:1}
+#lilit circle{fill:none}#lj{stroke:#24130b99;stroke-width:17}#li{stroke:var(--emas);stroke-width:11;stroke-linecap:round}#lo{stroke:#24130b80;stroke-width:6}#ll{stroke:var(--lawan);stroke-width:4;stroke-linecap:round}#ld{fill:#fff!important;stroke:#b5502a;stroke-width:4;transition:opacity .4s}
+#nLilit{position:absolute;left:0;top:0;text-align:center;font:400 25px/1.1 "Lilita One",sans-serif;white-space:nowrap;opacity:0;transition:opacity .3s,color .2s}#nLilit.ada{opacity:1}#nLilit.rapi{color:var(--emas)}#nLilit.kusut{color:#ffab8c}#nLilit small{display:block;font:800 14px/1.5 Nunito,sans-serif;color:var(--krem)}
+#sentak{position:absolute;left:0;top:0;width:200px;height:200px;margin:-100px 0 0 -100px;opacity:0}#sentak i,#sentak b{position:absolute;inset:0;border-radius:50%}#sentak b{inset:50px;box-shadow:inset 0 0 0 5px #fff4dacc}#sentak i{box-shadow:inset 0 0 0 5px var(--emas),0 0 0 2px #24130b66}#sentak.pas b{box-shadow:inset 0 0 0 9px var(--emas);transform:scale(1.18);transition:.12s}#sentak span{position:absolute;left:calc(100% + 8px);top:50%;transform:translateY(-50%);font:400 24px/1 "Lilita One",sans-serif;white-space:nowrap}
+.tanda{position:absolute;left:0;top:0;font:800 14px/1 Nunito,sans-serif;white-space:nowrap;opacity:0;transition:opacity .25s;text-align:center}.tanda::after{content:"";display:block;width:0;margin:4px auto 0;border:6px solid transparent;border-top:8px solid currentColor;border-bottom:0}.tanda.aku{color:var(--emas)}.tanda.dia{color:#ffb79c}
+#ajak{position:absolute;left:50%;bottom:max(30px,calc(env(safe-area-inset-bottom) + 22px));transform:translateX(-50%);padding:9px 20px 10px;border-radius:14px;background:#24130bc4;font-size:19px;line-height:1.3;text-align:center;width:max-content;max-width:min(620px,92vw);text-wrap:balance;transition:opacity .25s}#ajak:empty{opacity:0;transition:none}#ajak b{color:var(--emas);font-weight:800}
+kbd{display:inline-block;font:800 15px/1.35 Nunito,sans-serif;background:#fff4daeb;color:#2a1a10;border-radius:6px;padding:1px 9px;text-shadow:none}
+#besar{position:absolute;left:0;right:0;top:20%;text-align:center;font:400 clamp(42px,8.4vw,96px)/1 "Lilita One",sans-serif;opacity:0;text-shadow:0 4px 0 #5a2412,0 8px 26px #000a}#besar small{display:block;font:800 clamp(16px,2vw,21px)/1.6 Nunito,sans-serif;text-shadow:0 1px 6px #000c}#besar.emas{color:var(--emas)}#besar.redup{color:#ffcdb8;font-size:clamp(34px,6vw,68px)}
+#besar.ada{animation:besar 1.5s both}#besar.lama{animation:besar 2.5s both}@keyframes besar{0%{opacity:0;transform:scale(1.7)}9%{opacity:1;transform:scale(.95)}15%,80%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-16px)}}@keyframes lompat{0%{transform:scale(1.7)}}
+.ikon{position:fixed;z-index:7;width:46px;height:46px;border-radius:50%;background:#24130bcc;display:grid;place-items:center;top:max(14px,env(safe-area-inset-top));padding:0}.ikon svg{width:23px;height:23px}.ikon:hover{background:#6b3018}
+#bTutup{right:var(--aman)}#bJeda{right:calc(var(--aman) + 56px)}#bBunyi{right:calc(var(--aman) + 112px)}#bBunyi.mati .g{display:none}#bBunyi:not(.mati) .x{display:none}
+.layar{position:fixed;inset:0;z-index:4;display:flex}
+#muat{background:radial-gradient(circle at 50% 42%,#7a3f20,#24130b 75%);align-items:center;justify-content:center;flex-direction:column;gap:14px;z-index:9;transition:opacity .5s}#muat.usai{opacity:0;pointer-events:none}#muat b.a{font:400 26px "Lilita One",sans-serif}#muat i{display:block;width:190px;height:6px;border-radius:9px;background:#0007;overflow:hidden}#muat i b{display:block;height:100%;width:0;background:var(--emas);transition:width .3s}
+#muat svg{width:74px;height:74px;color:var(--emas);animation:goyang 1.1s ease-in-out infinite}@keyframes goyang{50%{transform:rotate(9deg)}0%,100%{transform:rotate(-9deg)}}
+.utama{background:var(--emas);color:#3a1d08;font-size:24px;padding:13px 38px 14px;border-radius:15px;box-shadow:0 5px 0 #a8621c;transition:transform .12s,box-shadow .12s}.utama:hover{transform:translateY(-2px);box-shadow:0 7px 0 #a8621c}.utama:active{transform:translateY(4px);box-shadow:0 1px 0 #a8621c}
+.kedua{background:#3a1d10d9;font-size:18px;padding:12px 20px;border-radius:14px;box-shadow:inset 0 0 0 2px #fff4da55}.kedua:hover{background:#7a3a20}
+.baris{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+#awal{align-items:center;justify-content:flex-end;background:linear-gradient(270deg,#1f0f08e0 20%,#1f0f08ad 38%,#1f0f0800 60%)}
+#awal>div{padding:18px max(40px,4.2vw) 18px 0;width:min(520px,47vw)}
+#awal h1{font-size:clamp(46px,6.3vw,84px);line-height:.92;text-shadow:0 4px 22px #0009}#awal p{margin:10px 0 16px;font-size:17px;line-height:1.45;text-shadow:0 1px 6px #000c}
+#awal h3,#hasil h3{font:800 14px/1 Nunito,sans-serif;margin:0 0 8px;color:#ffdf9e}
+.lawan{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:17px}.lawan button,.gasing button{background:#3a1d10d1;box-shadow:inset 0 0 0 2px #fff4da40;border-radius:13px;padding:9px 12px 10px;text-align:left;font-size:19px;line-height:1.15;transition:background .15s}.lawan button:hover,.gasing button:hover{background:#6b3018}.lawan button[aria-pressed=true],.gasing button[aria-pressed=true]{background:#8a3d1f;box-shadow:inset 0 0 0 3px var(--emas)}.lawan small{display:block;font:800 13px/1.35 Nunito,sans-serif;opacity:.92}.lawan em{display:block;font:800 13px/1.35 Nunito,sans-serif;color:var(--emas)}button.kunci{opacity:.62}
+.gasing{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}.gasing button{font-size:16px;padding:9px 6px 10px;text-align:center;min-height:52px}.gasing small{display:block;font:800 12px/1.2 Nunito,sans-serif;opacity:.9}
+.ukur{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;font:800 13px/1.2 Nunito,sans-serif;margin:0 0 18px;padding:0}.ukur div{list-style:none}.ukur i{display:block;height:7px;border-radius:5px;background:#0008;margin-top:5px;overflow:hidden}.ukur i b{display:block;height:100%;border-radius:5px;background:var(--emas);transition:width .35s cubic-bezier(.3,1.4,.5,1)}
+.taut{background:none;font:800 15px Nunito,sans-serif;text-decoration:underline;text-underline-offset:4px;padding:10px 4px}
+#hasil{align-items:center;justify-content:flex-end;background:linear-gradient(270deg,#1f0f08e6 18%,#1f0f0800 60%)}#hasil>div{width:min(430px,44vw);margin-right:max(4vw,16px)}#hasil h2{font-size:clamp(36px,4.6vw,56px);line-height:1}#hasil>div>p{margin:10px 0 14px;font-size:17px;line-height:1.45}
+#hasil dl{display:grid;grid-template-columns:1fr auto;gap:5px 20px;font-size:17px;margin-bottom:14px}#hasil dd{font:400 20px "Lilita One",sans-serif;color:var(--emas)}
+#baru{background:#8a3d1f;border-radius:14px;padding:11px 16px 12px;margin-bottom:18px;box-shadow:inset 0 0 0 3px var(--emas);line-height:1.35}#baru b{display:block;font:400 21px/1.2 "Lilita One",sans-serif;color:var(--emas)}
+#jeda,#tentang{align-items:center;justify-content:center;background:#1f0f08c9;flex-direction:column;gap:14px;z-index:6}#jeda h2{font-size:44px}
+#tentang>div{width:min(640px,92vw);max-height:90vh;overflow:auto;background:#3a1d10f5;border-radius:20px;padding:26px 30px;box-shadow:0 12px 40px #0009}#tentang h2{font-size:29px;color:var(--emas)}#tentang p{margin:10px 0}#tentang ol{padding-left:22px;margin:10px 0}#tentang li{margin:5px 0}#tentang .utama{margin-top:8px}
+@media (max-width:640px){
+#papan{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);width:calc(100vw - 28px);top:max(70px,calc(env(safe-area-inset-top) + 66px));gap:4px 12px}#papan b{font-size:17px}#babak{font-size:12px;gap:5px}.nilai i{width:13px;height:13px}
+#ajak{font-size:17px;bottom:max(34px,calc(env(safe-area-inset-bottom) + 24px));padding:8px 14px 9px}#besar{top:24%}
+#awal{align-items:flex-end;background:linear-gradient(0deg,#1f0f08f5 44%,#1f0f0800 78%)}#awal>div{width:100%;padding:0 18px max(16px,env(safe-area-inset-bottom))}#awal h1{font-size:46px}#awal p{margin:6px 0 11px;font-size:15px;line-height:1.35}.lawan{gap:7px;margin-bottom:12px}.lawan button{font-size:17px;padding:8px 9px}.lawan small,.lawan em{font-size:12px}.gasing{gap:6px;margin-bottom:9px}.gasing button{font-size:14.5px;padding:8px 3px 9px}.gasing small{font-size:11px}.ukur{margin-bottom:12px;gap:10px;font-size:12px}#awal .utama{font-size:21px;padding:11px 30px 12px}#awal h3{margin-bottom:6px}
+#hasil{align-items:flex-end;background:linear-gradient(0deg,#1f0f08f5 40%,#1f0f0800 76%)}#hasil>div{width:auto;margin:0 18px max(18px,env(safe-area-inset-bottom));flex:1}#hasil h2{font-size:36px}#hasil>div>p{font-size:15px;margin:6px 0 10px}#hasil dl{font-size:15px;gap:2px 20px;margin-bottom:10px}#baru{margin-bottom:13px;font-size:15px}#hasil .utama{font-size:20px;padding:11px 24px 12px}#hasil .kedua{font-size:16px;padding:10px 14px}#tentang>div{padding:20px 18px}
+}
+@media (max-height:520px){
+#papan{top:max(8px,env(safe-area-inset-top));grid-template-columns:minmax(110px,170px) auto minmax(110px,170px);gap:3px 12px}#papan b{font-size:17px}.putar{height:9px}#ajak{font-size:16px;bottom:12px;padding:6px 14px 7px}#besar{top:17%;font-size:52px}#besar small{font-size:15px}#nLilit{font-size:20px}
+#awal>div{width:min(500px,53vw);padding:8px max(20px,2.5vw) 8px 0}#awal h1{font-size:34px}#awal p{display:none}#awal h3{margin:7px 0 5px;font-size:12px}.lawan{margin-bottom:6px;gap:6px}.lawan button{padding:5px 9px 6px;font-size:16px}.lawan small,.lawan em{font-size:11.5px;line-height:1.25}.gasing{margin-bottom:6px;gap:6px}.gasing button{font-size:14px;padding:5px 3px 6px}.gasing small{font-size:11px}.ukur{margin-bottom:9px;font-size:11.5px}.ukur i{height:5px;margin-top:3px}#awal .utama{font-size:18px;padding:8px 26px 9px}.taut{font-size:13px;padding:6px 2px}
+#hasil h2{font-size:32px}#hasil>div>p{font-size:14px;margin:4px 0 7px}#hasil dl{font-size:14px;gap:0 16px;margin-bottom:7px}#hasil dd{font-size:16px}#baru{padding:7px 13px 8px;margin-bottom:9px;font-size:13.5px}#baru b{font-size:17px}#hasil .utama{font-size:17px;padding:8px 20px 9px}#hasil .kedua{font-size:15px;padding:8px 13px}#tentang>div{padding:14px 20px}#tentang p,#tentang li{font-size:14px;margin:5px 0}
+}
+@media (prefers-reduced-motion:reduce){.nilai i.ya,#muat svg,.putar.gawat{animation:none}@keyframes besar{0%{opacity:0}10%,80%{opacity:1}100%{opacity:0}}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="Gim adu gasing di gelanggang tanah"></canvas>
+<div id="hud">
+  <div id="papan"><b id="nAku">Kamu</b><div id="babak"><span class="nilai" id="n0"><i></i><i></i></span><span id="tBabak">Babak 1</span><span class="nilai" id="n1"><i></i><i></i></span></div><b id="nDia"></b><div class="putar" id="p0"><i></i></div><div class="putar" id="p1"><i></i></div></div>
+  <svg id="lilit" viewBox="-180 -180 360 360" aria-hidden="true"><circle id="lo" r="146"/><circle id="ll" r="146" transform="rotate(-90)"/><circle id="lj" r="128"/><circle id="li" r="128" transform="rotate(-90)"/><circle id="ld" r="13"/></svg>
+  <div id="nLilit"></div>
+  <div id="sentak"><b></b><i></i><span>Sentak!</span></div>
+  <div class="tanda aku" id="t0">Gasingmu</div><div class="tanda dia" id="t1"></div>
+  <div id="besar"></div><div id="ajak" role="status"></div>
+</div>
+<button class="ikon" id="bBunyi" aria-label="Matikan bunyi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500Z" fill="currentColor"/><path class="g" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="x" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+<button class="ikon" id="bJeda" aria-label="Jeda" hidden><svg viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.5"/><rect x="14" y="4" width="5" height="16" rx="1.5"/></svg></button>
+<button class="ikon" id="bTutup" aria-label="Kembali ke museum"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+<section class="layar" id="muat"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M21 4h6v5c0 2 2 3 5 4 7 2 12 5 12 10 0 6-9 11-15 16l-5 6-5-6C13 34 4 29 4 23c0-5 5-8 12-10 3-1 5-2 5-4Z" fill="currentColor"/></svg><b class="a" id="muatT">Menyapu gelanggang</b><i><b id="mb"></b></i></section>
+<section class="layar" id="awal" hidden><div><h1>Pangkak Gasing</h1><p>Lilit talinya, bidik gasing lawan, lalu pangkak sampai terpental. Dua babak menang, kamu yang berjaya.</p><h3>Lawan</h3><div class="lawan" id="dLawan"></div><h3>Gasingmu</h3><div class="gasing" id="dGasing"></div><div class="ukur" id="dUkur"></div><div class="baris"><button class="utama" id="bMulai">Main</button><button class="taut" id="bTentang">Tentang permainan ini</button></div></div></section>
+<section class="layar" id="hasil" hidden><div><h2 id="hJ"></h2><p id="hK"></p><dl id="hD"></dl><div id="baru" hidden></div><div class="baris"><button class="utama" id="bLagi">Main lagi</button><button class="kedua" id="bPilih">Ganti lawan</button><button class="kedua" id="bPulang">Ke museum</button></div></div></section>
+<section class="layar" id="tentang" hidden><div><h2>Pangkak Gasing</h2><p>Gasing adalah mainan kayu yang diputar dengan tali. Dalam pangkak gasing, gasing yang sedang berputar dipukul dengan gasing lain. Yang terpental atau lebih dulu rebah, kalah.</p><ol><li><b>Lilit.</b> Putar jari atau tetikus mengelilingi gasing. Gerakan yang tetap membuat lilitan rapi dan putaran kuat.</li><li><b>Bidik.</b> Tahan, geser ke gasing lawan, lepas saat lingkarannya mengecil.</li><li><b>Sentak.</b> Ketuk saat dua lingkaran bertemu supaya gasing berputar lebih kencang.</li></ol><p>Bentuk gasing, nama, dan aturan berbeda di tiap kampung. Di sini aturannya disederhanakan, tokohnya rekaan, dan angka berat atau putaran adalah angka permainan. Tanyakan cara main di kampungmu kepada orang tua atau budayawan setempat.</p><button class="utama" id="bPaham">Mengerti</button></div></section>
+<section class="layar" id="jeda" hidden><h2>Jeda</h2><button class="utama" id="bLanjut">Lanjut</button><button class="kedua" id="bUlang">Ulang dari awal</button><button class="kedua" id="bMenu">Ganti lawan</button></section>
+<script type="module" src="gasing/main.js"></script>
+</body>
+</html>

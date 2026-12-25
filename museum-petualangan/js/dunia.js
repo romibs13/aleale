@@ -1,6 +1,6 @@
 // Dunia: bentuk tanah, bahan (material), langit, air, rumput, dan pasca-proses.
 import * as THREE from 'three';
-import { ZONA, SUNGAI, LEBAR, JALAN } from './zona.js';
+import { ZONA, SUNGAI, LEBAR, JALAN, GELANGGANG } from './zona.js';
 
 export const LUAS = 320;               // sisi peta dalam meter
 const N = 216;                         // jumlah petak tinggi per sisi
@@ -53,6 +53,7 @@ function tinggiMentah(x, z) {
     const s = ZONA[k], dz = Math.hypot(x - s.x, z - s.z);
     const t = halus(s.r + 10, s.r - 1, dz); if (t > 0) h = campur(h, s.y, t);
   }
+  { const g = GELANGGANG, t = halus(g.r + 6.5, g.r, Math.hypot(x - g.x, z - g.z)); if (t > 0) h = campur(h, g.y, t); } // tanah rata untuk bermain gasing
   const ds = jarakGaris(x, z, SUNGAI_HALUS);
   h = campur(-2.6, h, halus(LEBAR * .55, LEBAR * 1.55, ds));
   return h;
@@ -143,12 +144,13 @@ export const U = {
   uT: { value: 0 }, uPeta: { value: tekstur(petaJalan, { ulang: false }) }, uPulih: { value: texPulih }, uNoise: { value: texDerau }, uBatu: { value: texBatu }, uHelai: { value: texHelai },
   uSurya: { value: ARAH_SURYA }, uKabut: { value: new THREE.Color('#a9c6dc') }, uKabutS: { value: new THREE.Color('#ffd49a') },
   uPadat: { value: .0034 }, uRing: { value: new THREE.Vector4(0, 0, 0, 0) }, uFokus: { value: new THREE.Vector3() },
-  uAtas: { value: new THREE.Color('#2f78c4') }, uTengah: { value: new THREE.Color('#86bfe0') }, uBawah: { value: new THREE.Color('#ffdfae') }, uMalam: { value: 0 }, uUtuh: { value: 1 }, uLingkar: { value: 4.6 }, uPudar: { value: 0 }, uPantul: { value: new THREE.Color(.17, .150, .085) }, uTinggi: { value: null }, uInjak: { value: new THREE.Vector3(0, -99, 0) },
+  uAtas: { value: new THREE.Color('#2f78c4') }, uTengah: { value: new THREE.Color('#86bfe0') }, uBawah: { value: new THREE.Color('#ffdfae') }, uMalam: { value: 0 }, uSenja: { value: 0 }, uUtuh: { value: 1 }, uLingkar: { value: 4.6 }, uPudar: { value: 0 }, uPantul: { value: new THREE.Color(.17, .150, .085) }, uTinggi: { value: null }, uInjak: { value: new THREE.Vector3(0, -99, 0) },
 };
-/** Gelap lembut di kaki pohon, semak, dan bangunan (saluran biru peta). */
-export function teduhkan(bulat, kotak, tikar = []) {
+/** Gelap lembut di kaki pohon, semak, dan bangunan (saluran biru peta). injak: [x, z, r], rumput yang menipis menjadi tanah terinjak (saluran merah). */
+export function teduhkan(bulat, kotak, tikar = [], injak = []) {
   const g = petaJalan.getContext('2d'), k = 1024 / LUAS, X = q => (q + LUAS / 2) * k; g.save(); g.globalCompositeOperation = 'lighter';
   for (const [x, z, r, a] of bulat) { const c = g.createRadialGradient(X(x), X(z), 0, X(x), X(z), r * k); c.addColorStop(0, `rgba(0,0,255,${a})`); c.addColorStop(.45, `rgba(0,0,255,${a * .55})`); c.addColorStop(1, 'rgba(0,0,255,0)'); g.fillStyle = c; g.fillRect(X(x) - r * k, X(z) - r * k, r * k * 2, r * k * 2); }
+  for (const [x, z, r] of injak) { const c = g.createRadialGradient(X(x), X(z), 0, X(x), X(z), r * k); c.addColorStop(0, 'rgba(255,0,0,.62)'); c.addColorStop(.5, 'rgba(255,0,0,.46)'); c.addColorStop(1, 'rgba(255,0,0,0)'); g.fillStyle = c; g.fillRect(X(x) - r * k, X(z) - r * k, r * k * 2, r * k * 2); }
   g.filter = 'blur(2.4px)'; g.fillStyle = 'rgba(0,0,255,.5)'; for (const [x, z, w, d, ry] of kotak) { g.save(); g.translate(X(x), X(z)); g.rotate(-ry); g.fillRect(-(w + .7) * k, -(d + .7) * k, (w + .7) * 2 * k, (d + .7) * 2 * k); g.restore(); }
   g.filter = 'none'; g.fillStyle = 'rgba(0,0,255,.95)'; for (const [x, z, w, d, ry] of tikar) { g.save(); g.translate(X(x), X(z)); g.rotate(-ry); g.fillRect(-w * k, -d * k, w * 2 * k, d * 2 * k); g.restore(); }
   g.restore(); U.uPeta.value.needsUpdate = true;
@@ -165,19 +167,19 @@ const RUMPUT_GLSL = /* glsl */`vec3 warnaRumput(vec2 p){
 const HUV = `vec2 hUv(vec2 p){ return ((p/${LUAS.toFixed(1)}+.5)*${N.toFixed(1)}+.5)/${(N + 1).toFixed(1)}; }`;
 const GLSL_UMUM = /* glsl */`
 uniform sampler2D uTinggi; ${HUV}
-uniform float uT, uPadat, uMalam, uUtuh, uLingkar, uPudar; uniform sampler2D uPeta, uPulih, uNoise, uBatu, uHelai; uniform vec3 uSurya, uKabut, uKabutS, uFokus, uPantul; uniform vec4 uRing;
+uniform float uT, uPadat, uMalam, uSenja, uUtuh, uLingkar, uPudar; uniform sampler2D uPeta, uPulih, uNoise, uBatu, uHelai; uniform vec3 uSurya, uKabut, uKabutS, uFokus, uPantul; uniform vec4 uRing;
 vec2 petaUv(vec2 p){ return p/${LUAS.toFixed(1)} + .5; }
 ${RUMPUT_GLSL}
 vec3 kabutPudar(vec3 dv){
   vec3 k = mix(vec3(.40,.50,.71), vec3(.70,.61,.67), smoothstep(-.35,.75,dot(dv,uSurya)));
   float s = max(dot(dv,uSurya),0.); s *= s; k = mix(k, vec3(1.08,.72,.48), s*s*.85);
-  return k*mix(vec3(1.), vec3(.13,.18,.36), uMalam);
+  return k*mix(mix(vec3(1.), vec3(1.16,.84,.86), uSenja), vec3(.13,.18,.36), uMalam);
 }
 vec3 udara(vec3 c, vec3 w){
   vec3 dv = w - cameraPosition; float d = length(dv); dv /= d;
   c *= mix(.78, 1.05, smoothstep(.36,.56, textureLod(uNoise, (w.xz - uSurya.xz*w.y*2.)*.0046 + uT*vec2(.0021,.0013), 0.).b));
   vec2 ph = texture2D(uPulih, petaUv(w.xz)).rg; float pul = ph.r, hgt = ph.g, df = distance(w.xz, uFokus.xz);
-  if (hgt > .004) { float ty = max(w.y-4.6,0.)*.36; hgt /= 1.+ty+ty*ty; c *= 1. + hgt*mix(vec3(.10,.045,.0), vec3(3.4,1.75,.55), uMalam); }
+  if (hgt > .004) { float ty = max(w.y-4.6,0.)*.36; hgt /= 1.+ty+ty*ty; c *= 1. + hgt*mix(mix(vec3(.10,.045,.0), vec3(.75,.36,.09), uSenja), vec3(3.4,1.75,.55), uMalam); }
   if (pul > .004 && pul < .996) pul = smoothstep(.10,.92, pul + (textureLod(uNoise, w.xz*.041 + w.y*.023, 0.).g - .5)*.50);
   float tepi = pul*(1.-pul)*4.; pul = max(pul, uUtuh);
   if (pul < .995 && df < uLingkar*1.30) { float dekat = (1.-smoothstep(uLingkar*.20, uLingkar*1.30, df))*(.60 + .40*clamp((uLingkar-9.)*.2857,0.,1.));
@@ -321,33 +323,33 @@ export function buatLangit(scene) {
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, depthFunc: THREE.LessEqualDepth, uniforms: U,
     vertexShader: `varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.); gl_Position = p.xyww; }`,
-    fragmentShader: /* glsl */`varying vec3 vD; uniform float uT, uMalam, uPudar; uniform sampler2D uNoise; uniform vec3 uSurya, uKabut, uKabutS, uAtas, uTengah, uBawah;
+    fragmentShader: /* glsl */`varying vec3 vD; uniform float uT, uMalam, uSenja, uPudar; uniform sampler2D uNoise; uniform vec3 uSurya, uKabut, uKabutS, uAtas, uTengah, uBawah;
       vec3 nz(vec2 p){ return textureLod(uNoise,p,0.).rgb; }
       float fb(vec2 p){ return nz(p).r*.56 + nz(p*2.+.17).g*.27 + nz(p*5.+.4).b*.17; }
       void main(){ vec3 d = normalize(vD); float y = d.y, s = max(dot(d,uSurya),0.), az = atan(d.z,d.x), A = az*.1591549;
-        vec3 rd = mix(vec3(1.), vec3(.13,.18,.36), uMalam);
+        vec3 rd = mix(mix(vec3(1.), vec3(1.24,.86,.80), uSenja), vec3(.13,.18,.36), uMalam);
         vec3 atas = mix(uAtas, vec3(.20,.30,.58)*rd, uPudar), tengah = mix(uTengah, vec3(.50,.53,.75)*rd, uPudar), bawah = mix(uBawah, vec3(1.02,.72,.58)*rd, uPudar);
         vec3 kS = mix(uKabutS, vec3(1.16,.80,.53)*rd, uPudar), kb = mix(uKabut, vec3(.52,.58,.75)*rd, uPudar);
         vec3 c = mix(bawah, tengah, smoothstep(-.02,.22,y)); c = mix(c, atas, smoothstep(.13,.62,y));
-        c = mix(c, kS*1.12, pow(s,5.)*.55*(1.-smoothstep(.0,.7,y))); c += kS*vec3(1.,.80,.42)*pow(s,3.)*.34;
-        c += vec3(1.,.82,.5)*(pow(s,26.)*.42 + pow(s,240.)*1.1) + vec3(3.2,2.7,1.9)*smoothstep(.9988,.9993,s);
-        vec3 cT = mix(mix(vec3(1.62,1.46,1.24), vec3(1.55,1.16,.92), uPudar), vec3(.28,.32,.52), uMalam), cB = mix(mix(vec3(.56,.66,.88), vec3(.52,.52,.72), uPudar), vec3(.10,.12,.24), uMalam);
+        c = mix(c, kS*1.12, pow(s,5.)*.55*(1.-smoothstep(.0,.7,y))); c += kS*vec3(1.,.80,.42)*pow(s,3.)*mix(.34,.20,uSenja);
+        c += mix(vec3(1.,.82,.5), vec3(1.,.50,.13), uSenja)*(pow(s,26.)*mix(.42,.30,uSenja) + pow(s,240.)*1.1) + mix(vec3(3.2,2.7,1.9), vec3(3.4,2.1,.95), uSenja)*smoothstep(mix(.9988,.9978,uSenja), mix(.9993,.9984,uSenja), s);
+        vec3 cT = mix(mix(mix(vec3(1.62,1.46,1.24), vec3(1.55,1.16,.92), uPudar), vec3(1.72,.94,.50), uSenja), vec3(.28,.32,.52), uMalam), cB = mix(mix(mix(vec3(.56,.66,.88), vec3(.52,.52,.72), uPudar), vec3(.50,.34,.43), uSenja), vec3(.10,.12,.24), uMalam);
         vec2 q = d.xz/(max(y,0.)+.18)*mat2(.8,.6,-.6,.8)*vec2(.040,.105) + uT*vec2(.0006,.0002);
         if (y > .10) { float m0 = fb(q*1.5), m1 = fb(q*1.5 + normalize(uSurya.xz)*.020), dn = smoothstep(.535,.66,m0)*smoothstep(.10,.30,y); vec3 cm = mix(mix(cB,tengah,.35), cT*1.04, clamp(.62+(m0-m1)*4.5-(m0-.55)*1.2,0.,1.)); cm = mix(cm, kS*1.18, pow(s,3.)*.5); c = mix(c, cm, dn*.80); }
         float kum = 0.; if (y < .52 && y > -.01) { float c0 = nz(vec2(A*2.+.62+uT*.00012,.37)).r, c1 = nz(vec2(A*7.+uT*.0003,.81)).g;
         float puncak = .030 + .30*smoothstep(.40,.74,c0) + .085*c1;
-        vec2 r = vec2(A*4.+uT*.0002, y*1.25), ks = normalize(vec2(mod(-2.4435-az+9.42478,6.28319)-3.14159, .55-y)+1e-3);
+        vec2 r = vec2(A*4.+uT*.0002, y*1.25), ks = normalize(vec2(mod(-2.4435-az+9.42478,6.28319)-3.14159, uSurya.y+.0575-y)+1e-3);
         float n = fb(r), nl = fb(r + ks*.022), isi = (n-.5)*.62 + (puncak-y)*1.25;
         kum = smoothstep(.0,.05,isi)*smoothstep(-.01,.035,y);
         float terang = clamp(.50 + (n-nl)*3.6 - isi*.55 + smoothstep(.02,.26,y)*.35, 0., 1.);
         vec3 ck = mix(cB, cT*1.05, smoothstep(.08,.92,terang)); ck = mix(ck, kS*1.10, pow(s,4.)*.5); ck = mix(ck, mix(kb,bawah,.5), (1.-smoothstep(.02,.17,y))*.62);
         c = mix(c, ck, kum*.94); }
-        vec3 hz = mix(kb, kS, pow(s,5.)*.85), gn = mix(vec3(.20,.36,.50), vec3(.24,.28,.46), uPudar)*rd;
+        vec3 hz = mix(kb, kS, pow(s,5.)*.85), gn = mix(mix(vec3(.20,.36,.50), vec3(.24,.28,.46), uPudar), vec3(.30,.20,.38), uSenja*.85)*rd;
         if (y < .17 && y > -.06) { float g0 = .030 + .075*nz(vec2(A,.13)).g*nz(vec2(A*6.,.52)).r*1.8, g1 = .014 + .055*nz(vec2(A*2.,.3)).r*nz(vec2(A*9.,.6)).g*1.8, g2 = .004 + .030*nz(vec2(A*3.+.4,.8)).g;
         c = mix(c, mix(hz, gn, .30), smoothstep(g0+.002,g0-.002,y)); c = mix(c, mix(hz, gn, .52), smoothstep(g1+.002,g1-.002,y)); 
         c = mix(c, hz, smoothstep(.030,.0,y)*.55); c = mix(c, mix(hz, gn, .72), smoothstep(g2+.002,g2-.002,y));
         c = mix(c, hz, smoothstep(.012,-.03,y)*.85); }
-        if(uMalam>.01){ vec2 st = floor(vec2(az*110., y*190.)); float h = fract(sin(dot(st,vec2(12.99,78.23)))*43758.5); c += vec3(.9,.95,1.)*step(.9965,h)*smoothstep(.05,.3,y)*uMalam*(.6+.4*sin(uT*3.+h*900.))*(1.-kum); }
+        if(uMalam>.01){ vec2 sq = vec2(az*96., y*150.), st = floor(sq); float h = fract(sin(dot(st,vec2(12.99,78.23)))*43758.5), h2 = fract(h*917.3), h3 = fract(h*4391.7), bk = .05+.17*h2*h2*h2; vec2 so = (fract(sq)-.5-(vec2(h2,h3)-.5)*.5)*vec2(1.,1.15); c += mix(vec3(.72,.84,1.),vec3(1.,.90,.74),h3)*step(.968,h)*smoothstep(bk,bk*.2,length(so))*(.45+2.1*h2)*smoothstep(.03,.25,y)*uMalam*(.75+.25*sin(uT*(1.5+h2*2.)+h*900.))*(1.-kum); }
         gl_FragColor = vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -375,7 +377,7 @@ export function buatAir(scene) {
         float fr = .035 + .90*pow(1.-max(dot(nr,V),0.), 4.2); vec3 R = reflect(-V,nr); R.y = abs(R.y);
         vec3 lg = mix(mix(uKabut, uBawah, .30), uTengah, smoothstep(.02,.22,R.y)); lg = mix(lg, uAtas*1.15, smoothstep(.20,.65,R.y)); lg = mix(lg, uKabutS*1.05, pow(max(dot(R,uSurya),0.),6.)*.55); if (uPudar > .004) lg = mix(lg, kabutPudar(R), uPudar*.8);
         c = mix(c, lg, clamp(fr,0.,.88));
-        c += vec3(1.,.86,.6)*(pow(max(dot(R,uSurya),0.),240.)*1.7 + smoothstep(.0,.085+jauh*.0016,n3.r*.62+n3.g*.38-mix(.72,.575,smoothstep(.34,.72,n1.b*.6+n2.r*.4))-.10*(1.-pow(max(dot(normalize(V.xz),-normalize(uSurya.xz)),0.),2.)))*pow(max(dot(R,uSurya),0.),7.)*.80*smoothstep(3.,13.,jauh))*(1.-uMalam*.6);
+        c *= mix(vec3(1.), vec3(1.04,.84,.82), uSenja); c += mix(vec3(1.,.86,.6), vec3(1.35,.66,.26), uSenja)*(pow(max(dot(R,uSurya),0.),240.)*1.7 + smoothstep(.0,.085+jauh*.0016,n3.r*.62+n3.g*.38-mix(.72,.575,smoothstep(.34,.72,n1.b*.6+n2.r*.4))-.10*(1.-pow(max(dot(normalize(V.xz),-normalize(uSurya.xz)),0.),2.)))*pow(max(dot(R,uSurya),0.),7.)*.80*smoothstep(3.,13.,jauh))*(1.-uMalam*.6);
         float g = dalam + (n2.r-.5)*.34; float o1 = smoothstep(.30,.16,g), gel = fract(g*1.15 + uT*.16); float o2 = smoothstep(.86,.97,gel)*smoothstep(1.35,.35,g)*smoothstep(.35,.62,n1.g+.12);
         float buih = clamp(o1+o2*.75+puncak*.55,0.,1.); c = mix(c, vec3(.96,.98,.95), buih*.92);
         float al = mix(.62,1.,smoothstep(.0,1.3,dalam)); al = max(al, buih); al *= smoothstep(-.06,.05,dalam);
@@ -401,17 +403,17 @@ export function buatRumput(scene, jumlah = 16500) {
     }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('aOff', new THREE.Float32BufferAttribute(off, 3)); g.setAttribute('aTip', new THREE.Float32BufferAttribute(tip, 2)); g.setIndex(idx);
-  const uK = { value: new THREE.Vector2() }, uInjak = U.uInjak;
+  const uK = { value: new THREE.Vector2() }, uInjak = U.uInjak, uPadang = { value: Array.from({ length: 8 }, () => new THREE.Vector4(999, 999, 0, 1)) }; // padang ternak: x, z, jari-jari, sisa tinggi rumput
   const m = rias(new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), {
-    daun: 1, utuh: 1, uniforms: { uK },
-    vPars: `attribute vec3 aOff; attribute vec2 aTip; varying vec3 vRum; uniform sampler2D uTinggi, uPeta, uNoise; uniform vec2 uK; uniform vec3 uInjak; ${HUV} ${RUMPUT_GLSL}`,
+    daun: 1, utuh: 1, uniforms: { uK, uPadang },
+    vPars: `attribute vec3 aOff; attribute vec2 aTip; varying vec3 vRum; uniform sampler2D uTinggi, uPeta, uNoise; uniform vec2 uK; uniform vec3 uInjak; uniform vec4 uPadang[8]; ${HUV} ${RUMPUT_GLSL}`,
     vBody: `{ float P = mix(23., 58., aOff.z); vec2 pus = cameraPosition.xz + (uK - cameraPosition.xz)*mix(.62, 1.72, aOff.z), c = pus - P*.5 + mod(aOff.xy*P - pus + P*.5, P);
       vec2 dp = c - pus; float dk = distance(c, cameraPosition.xz), tepi = 1.-smoothstep(P*.36, P*.5, length(dp)); vec3 rum = vec3(0.);
       vec4 kl = projectionMatrix*(viewMatrix*vec4(c.x, uInjak.y, c.y, 1.));
       if (tepi <= .02 || abs(kl.x) > kl.w*1.08 + 1.4 || kl.w < -.5) { transformed = vec3(0.,-99.,0.); } else {
       float h = texture2D(uTinggi, hUv(c)).r; vec3 nn = texture2D(uNoise, c*.07).rgb, m = texture2D(uPeta, c/${LUAS.toFixed(1)}+.5 + (nn.rg-.5)*.0050).rgb; vec2 ng = texture2D(uNoise, c*.021 - uT*vec2(.045,.028)).rg;
       float jl = max(m.r,m.g) + (aTip.y-.5)*.05, ada = smoothstep(.37,.25,jl) * smoothstep(1.02,1.40,h + (nn.r-.5)*.5 - smoothstep(92.,114.,length(c))*(.60 - .74*smoothstep(.49,.70,nn.b))) * (1.-smoothstep(9.,14.,h)) * tepi * smoothstep(1.1,2.4,dk);
-      ada *= (.50 + 1.05*smoothstep(.25,.75,nn.g))*mix(1.,.62,smoothstep(.3,.7,m.b))*smoothstep(.93,.80,m.b)*(1.+.30*smoothstep(.10,.30,jl)); float lebar = min(1., ada*1.15+.06);
+      ada *= (.50 + 1.05*smoothstep(.25,.75,nn.g))*mix(1.,.62,smoothstep(.3,.7,m.b))*smoothstep(.93,.80,m.b)*(1.+.30*smoothstep(.10,.30,jl)); for (int i = 0; i < 8; i++) { vec4 pd = uPadang[i]; ada *= mix(pd.w, 1., smoothstep(pd.z-2.4, pd.z+.6, distance(c, pd.xy) + (nn.g-.5)*3.2)); } float lebar = min(1., ada*1.15+.06);
       vec3 q = vec3(transformed.x*lebar, transformed.y*ada, transformed.z*lebar); float hem = ng.r - .42, an = hem*1.25 + sin(uT*2.3+c.x*1.1+c.y*.7)*.13; q.xz += vec2(an,an*.6)*.42*aTip.x*aTip.x*ada;
       vec2 dd = c - uInjak.xz; float dl = length(dd), dkt = step(abs(uInjak.y-h),1.6); float inj = smoothstep(2.0,.45,dl)*dkt; q *= 1.-inj*.62; q.xz += dd/max(dl,.01)*inj*.10*aTip.x;
       { vec2 kp = uInjak.xz - cameraPosition.xz; float lk = max(dot(kp,kp),.01), tk = clamp(dot(c-cameraPosition.xz,kp)/lk,0.,1.); q *= 1.-.50*smoothstep(2.3,.5,distance(c,cameraPosition.xz+kp*tk))*smoothstep(.15,.45,tk)*step(lk,200.); }
@@ -422,7 +424,7 @@ export function buatRumput(scene, jumlah = 16500) {
     warna: 'diffuseColor.rgb = vRum;',
   });
   const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.renderOrder = .3; scene.add(mesh);
-  return { mesh, uK, uInjak };
+  return { mesh, uK, uInjak, uPadang };
 }
 
 /* ---------- kurva warna: satu rumus untuk semua tingkat mutu ---------- */

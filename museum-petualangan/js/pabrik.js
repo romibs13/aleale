@@ -83,9 +83,16 @@ export function tulisKilas(foto, warna) {
   const no = noKilas++, x = no % 6 * KW, y = (no / 6 | 0) * KH, g = kilasKanvas.getContext('2d'); g.fillStyle = '#3d2d23'; g.fillRect(x, y, KW, KH); g.fillStyle = warna; g.globalAlpha = .55; g.beginPath(); g.moveTo(x, y + KH); g.lineTo(x, y + 74); g.quadraticCurveTo(x + 44, y + 40, x + 88, y + 70); g.quadraticCurveTo(x + 128, y + 44, x + KW, y + 66); g.lineTo(x + KW, y + KH); g.fill(); g.globalAlpha = .9; g.beginPath(); g.arc(x + 124, y + 34, 13, 0, 7); g.fill(); g.globalAlpha = 1;
   antreKilas.push([foto, x, y]); return [x / KL, 1 - (y + KH) / KL, (x + KW) / KL, 1 - y / KL];
 }
+/** Foto mengisi kotak W x H. Foto tegak (potret orang) tampil utuh di tengah, di atas bayangan buram foto itu sendiri, supaya kepala tidak terpotong. */
+export function gambarFoto(g, im, x, y, W, H) {
+  const isi = (c, a, b, w, h) => { const s = Math.max(w / im.width, h / im.height), u = w / s, v = h / s; c.drawImage(im, (im.width - u) / 2, (im.height - v) * .3, u, v, a, b, w, h); };
+  if (im.width / im.height >= .9) return isi(g, x, y, W, H);
+  g.drawImage(kanvas(14, 9, c => isi(c, 0, 0, 14, 9)), x, y, W, H); g.fillStyle = 'rgba(34,22,14,.5)'; g.fillRect(x, y, W, H);
+  const h = H * .97, w = h * im.width / im.height; g.drawImage(im, x + (W - w) / 2, y + (H - h) / 2, w, h);
+}
 /** Memuat foto satu per satu saat senggang. Berkasnya sama dengan foto papan, jadi foto besar langsung siap dari simpanan peramban. */
 export function muatKilas() {
-  if (navigator.connection?.saveData) return; const g = kilasKanvas.getContext('2d'), lanjut = () => { const q = antreKilas.shift(); if (!q) return; const im = new Image(), usai = () => setTimeout(lanjut, 60); im.onload = () => { const s = Math.max(KW / im.width, KH / im.height), w = KW / s, h = KH / s; g.drawImage(im, (im.width - w) / 2, (im.height - h) * .3, w, h, q[1], q[2], KW, KH); kilasTex.needsUpdate = true; usai(); }; im.onerror = usai; im.src = q[0]; }; setTimeout(lanjut, 1500);
+  if (navigator.connection?.saveData) return; const g = kilasKanvas.getContext('2d'), lanjut = () => { const q = antreKilas.shift(); if (!q) return; const im = new Image(), usai = () => setTimeout(lanjut, 60); im.onload = () => { gambarFoto(g, im, q[1], q[2], KW, KH); kilasTex.needsUpdate = true; usai(); }; im.onerror = usai; im.src = q[0]; }; setTimeout(lanjut, 1500);
 }
 
 /* ---------- hiasan lantai: medali batu bertatah, digambar sebagai batu bersambungan ---------- */
@@ -138,6 +145,8 @@ const buatM = (o) => new THREE.Matrix4().compose(_v.set(o.x || 0, o.y || 0, o.z 
 
 /* ---------- tabrakan ---------- */
 export const TEMBOK = [], LANTAI = [], BULATAN = [];
+/** {x,z,r}: yang tidak menahan pemain tetapi dihindari pemandu, misalnya sisi tangga, kain jemuran, dan api unggun. */
+export const SEKAT = [];
 const kunci = (x, z) => (Math.floor(x / 8) + 64) * 256 + Math.floor(z / 8) + 64;
 const kisiT = new Map(), kisiL = new Map(), kisiB = new Map();
 function masuk(peta, it, x, z, r) { for (let i = Math.floor((x - r) / 8); i <= Math.floor((x + r) / 8); i++) for (let j = Math.floor((z - r) / 8); j <= Math.floor((z + r) / 8); j++) { const k = (i + 64) * 256 + j + 64; let a = peta.get(k); if (!a) peta.set(k, a = []); a.push(it); } }
@@ -278,7 +287,7 @@ export class Pabrik {
   /** Tangga lurus naik ke arah -z lokal; kaki tangga ada di z. */
   tangga(x, z, w, y0, y1, ry, warna, o = {}) {
     const n = Math.max(2, Math.round((y1 - y0) / .24)), d = o.d || .34, L = n * d;
-    this.di(x, 0, z, ry, q => { for (let i = 0; i < n; i++) q.kotak(w, (y1 - y0) / n + (o.isi ? i * (y1 - y0) / n : 0), d + .03, warna, { y: y0 + (o.isi ? 0 : i * (y1 - y0) / n), z: -d * (i + .5), mat: o.mat || 'kayu', lewat: 1 }); q.tanjakan(0, -L / 2 + .05, w, L + .5, 0, y1 + .04, y0 - .04); if (o.pagar) for (const s of [1, -1]) q.pipa([[s * w / 2, y0 + .9, 0], [s * w / 2, y1 + .9, -L]], .06, o.pagar, { segp: 1 }); }); return L;
+    this.di(x, 0, z, ry, q => { for (let i = 0; i < n; i++) q.kotak(w, (y1 - y0) / n + (o.isi ? i * (y1 - y0) / n : 0), d + .03, warna, { y: y0 + (o.isi ? 0 : i * (y1 - y0) / n), z: -d * (i + .5), mat: o.mat || 'kayu', lewat: 1 }); q.tanjakan(0, -L / 2 + .05, w, L + .5, 0, y1 + .04, y0 - .04); if (o.pagar) for (const s of [1, -1]) q.pipa([[s * w / 2, y0 + .9, 0], [s * w / 2, y1 + .9, -L]], .06, o.pagar, { segp: 1 }); for (const s of [1, -1]) for (let e = 0; e <= L; e += .3) { const v = q.dunia(s * w / 2, 0, -e); SEKAT.push({ x: v.x, z: v.z, r: .04 }); } }); return L;
   }
   /** Cahaya saja, tanpa bola lampu: untuk api. */
   cahaya(x, y, z, warna, s = 1) { LAMPU.push([this.dunia(x, y, z), warna, s]); }
